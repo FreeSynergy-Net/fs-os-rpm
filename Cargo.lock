@@ -166,7 +166,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fs-interfaces"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=1c94220ff0f31f8d685a38351bb29e4589a649ba#1c94220ff0f31f8d685a38351bb29e4589a649ba"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 dependencies = [
  "capnp",
  "fs-kernel-registry",
@@ -177,7 +177,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-catalogs"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=1c94220ff0f31f8d685a38351bb29e4589a649ba#1c94220ff0f31f8d685a38351bb29e4589a649ba"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 dependencies = [
  "fs-kernel-registry",
  "fs-kernel-signing",
@@ -187,12 +187,12 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=1c94220ff0f31f8d685a38351bb29e4589a649ba#1c94220ff0f31f8d685a38351bb29e4589a649ba"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 
 [[package]]
 name = "fs-kernel-signing"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=1c94220ff0f31f8d685a38351bb29e4589a649ba#1c94220ff0f31f8d685a38351bb29e4589a649ba"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 dependencies = [
  "fs-kernel-registry",
  "sha2",
@@ -201,7 +201,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=7795fbac320fb5a40b62d246d201dba062f34a54#7795fbac320fb5a40b62d246d201dba062f34a54"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=6424330fef822d422e10729d2cac36eb1d06bf27#6424330fef822d422e10729d2cac36eb1d06bf27"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",

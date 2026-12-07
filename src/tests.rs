@@ -1,10 +1,9 @@
 //! Pattern: Test Double - the lines for `rpm` and `dnf`, reading their answers, and the rules of the library on this object.
 use std::path::Path;
 
-use fs_interfaces::module::Value;
+use fs_interfaces::module::{Connection, Value};
 use fs_interfaces::object::{Host, Keyed, OsBackend};
 use fs_kernel_catalogs::software::Version;
-use fs_lib_package_command::Connection;
 use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
 use crate::test_kit::{Bench, name};

@@ -5,13 +5,13 @@ use std::fs;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
-use fs_interfaces::module::{Actor, Applied, Caller, Context as Who, Refusal};
+use fs_interfaces::module::{Actor, Applied, Caller, Connection, Context as Who, Refusal};
 use fs_interfaces::object::{Command, OsBackend, Stamped};
 use fs_interfaces::owner::fake::sample;
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_signing::{Digest, Stage};
 use fs_lib_package_command::fake::{Collecting, Shelf, Subject};
-use fs_lib_package_command::{Bounds, Connection, Packages};
+use fs_lib_package_command::{Bounds, Packages};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 use fs_types::Utc;
@@ -152,10 +152,13 @@ impl Bench {
     }
 
     pub(crate) fn send(&self, key: &str, args: &[(&str, &str)]) -> Result<Applied, Refusal> {
-        let sent = stamped("tasks", key, args);
+        self.answer(&stamped(None, "tasks", key, args))
+    }
+
+    fn answer(&self, sent: &Stamped) -> Result<Applied, Refusal> {
         match self
             .object
-            .run(&sent)
+            .run(sent)
             .as_mut()
             .poll(&mut Context::from_waker(Waker::noop()))
         {
@@ -172,7 +175,7 @@ impl Bench {
         key: &str,
         args: &[(&str, &str)],
     ) -> Result<Applied, Refusal> {
-        self.object.run_on(from, &stamped(record, key, args))
+        self.answer(&stamped(Some(from), record, key, args))
     }
 
     /// `package.install` of `tasks` 1.0.0 with a file that holds `file`; the error is the detail of the refusal.
@@ -185,12 +188,12 @@ impl Bench {
     }
 }
 
-fn stamped(record: &str, key: &str, args: &[(&str, &str)]) -> Stamped {
+fn stamped(from: Option<&Connection>, record: &str, key: &str, args: &[(&str, &str)]) -> Stamped {
     let mut command = Command::new("Package", "Update", key).on(record);
     for (path, text) in args {
         command = command.arg(path, text);
     }
-    let who = Who::from_connection(
+    let mut who = Who::from_connection(
         Caller::Connection {
             system_id: "1000".into(),
             system_name: None,
@@ -198,6 +201,9 @@ fn stamped(record: &str, key: &str, args: &[(&str, &str)]) -> Stamped {
         Actor::Person,
         sample(),
     );
+    if let Some(connection) = from {
+        who = who.over(connection);
+    }
     command.stamped_by_connection(who, Utc::from_millis(0))
 }
 

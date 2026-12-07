@@ -4,7 +4,8 @@ use std::path::Path;
 use fs_interfaces::module::Value;
 use fs_interfaces::object::{Host, Keyed, OsBackend};
 use fs_kernel_catalogs::software::Version;
-use fs_lib_package_command::fake::conformance;
+use fs_lib_package_command::Connection;
+use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
 use crate::test_kit::{Bench, name};
 
@@ -15,6 +16,59 @@ fn the_object_keeps_the_rules_of_a_package_command() {
     assert!(report.checked > 20);
     // the fact is in memory: it cannot fail to be kept
     assert_eq!(report.skipped.len(), 2);
+}
+
+#[test]
+fn the_object_keeps_the_rules_of_a_transaction() {
+    let report = transaction_conformance(&|bounds| Box::new(Bench::bounded(bounds)));
+    assert_eq!(report.failures, Vec::<String>::new());
+    assert!(report.checked > 35);
+    assert_eq!(report.skipped, Vec::<String>::new());
+}
+
+#[test]
+fn the_files_of_a_transaction_are_one_run_as_root() {
+    let bench = Bench::new();
+    let me = Connection::new();
+    for name in ["tasks", "notes"] {
+        let file = format!("{name}|1.0.0");
+        let digest = bench.shelf.put(file.as_bytes()).verified().digest().clone();
+        let args = [
+            ("version", "1.0.0"),
+            ("digest", digest.as_str()),
+            ("transaction", "t"),
+        ];
+        // without a connection nothing is noted
+        let refused = bench.send("package.install", &args).unwrap_err();
+        assert_eq!(refused.detail, "no-connection");
+        bench.send_on(&me, name, "package.install", &args).unwrap();
+    }
+    assert!(bench.as_root().is_empty() && bench.clean());
+    bench.send_on(&me, "t", "package.commit", &[]).unwrap();
+    let runs = bench.as_root();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(
+        runs[0].args[..4],
+        [
+            "/usr/bin/dnf",
+            "install",
+            "-y",
+            "--setopt=metadata_expire=never"
+        ]
+    );
+    assert_eq!(runs[0].args.len(), 4 + 2);
+    assert!(bench.clean());
+}
+
+#[test]
+fn a_derived_system_is_known_by_its_id_like() {
+    let bench = Bench::new();
+    let facts = vec![
+        Value::new("os-release.id", "nobara"),
+        Value::new("os-release.id-like", "fedora"),
+    ];
+    let host = Host::new("x86_64-unknown-linux-gnu", facts);
+    assert!(bench.object.fits(&host));
 }
 
 #[test]
@@ -111,7 +165,7 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
 }
 
 #[test]
-fn it_fits_a_linux_with_dnf_and_serves_four_commands() {
+fn it_fits_a_linux_with_dnf_and_serves_five_commands() {
     let bench = Bench::new();
     let host =
         |triplet: &str, words: &str| Host::new(triplet, vec![Value::new("os-release.id", words)]);
@@ -125,7 +179,7 @@ fn it_fits_a_linux_with_dnf_and_serves_four_commands() {
     assert!(!bench.object.fits(&host("x86_64-pc-windows-msvc", "fedora")));
     assert!(!bench.object.fits(&Host::new(linux, Vec::new())));
     assert_eq!(bench.object.key(), "rpm");
-    for key in ["install", "update", "restore", "uninstall"] {
+    for key in ["install", "update", "restore", "uninstall", "commit"] {
         assert!(bench.object.serves(&format!("package.{key}")));
     }
     assert!(!bench.object.serves("files.list"));

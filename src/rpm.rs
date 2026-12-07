@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_signing::Stage;
-use fs_lib_package_command::{Native, State, SystemFormat};
+use fs_lib_package_command::{Bounds, Native, State, SystemFormat};
 use fs_lib_system_program::{Commander, SystemCommander};
 
 use crate::format::RpmFormat;
@@ -25,6 +25,12 @@ impl Rpm {
     #[must_use]
     pub fn new(dir: &Path, stage: Arc<dyn Stage>) -> Self {
         Self::with_commander(dir, stage, Box::new(SystemCommander))
+    }
+
+    /// The same object taking transactions within `bounds`, the numbers of its profile. Without this it takes none.
+    #[must_use]
+    pub fn collecting(self, bounds: Bounds) -> Self {
+        Self(self.0.collecting(bounds))
     }
 
     pub(crate) fn with_commander(

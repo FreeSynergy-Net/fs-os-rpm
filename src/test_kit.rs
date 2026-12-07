@@ -6,12 +6,12 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use fs_interfaces::module::{Actor, Applied, Caller, Context as Who, Refusal};
-use fs_interfaces::object::{Command, OsBackend};
+use fs_interfaces::object::{Command, OsBackend, Stamped};
 use fs_interfaces::owner::fake::sample;
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_signing::{Digest, Stage};
-use fs_lib_package_command::Packages;
-use fs_lib_package_command::fake::{Shelf, Subject};
+use fs_lib_package_command::fake::{Collecting, Shelf, Subject};
+use fs_lib_package_command::{Bounds, Connection, Packages};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 use fs_types::Utc;
@@ -32,6 +32,25 @@ pub(crate) struct System {
     pub(crate) fail_once: bool,
     /// A removal says it went well and does nothing.
     pub(crate) deaf: bool,
+    /// This many packages of the next installs go in, the one after fails and ends its run.
+    pub(crate) fail_after: Option<usize>,
+}
+
+/// The files of one install run, one after the other: a run that fails half way leaves what went in before.
+fn install(system: &mut System, files: &[&str]) -> Ended {
+    for file in files {
+        if let Some(left) = system.fail_after {
+            system.fail_after = left.checked_sub(1);
+            if left == 0 {
+                return ended(1, "");
+            }
+        }
+        let held = fs::read_to_string(file).unwrap_or_default();
+        if let Some((name, version)) = held.split_once('|') {
+            system.installed.insert(name.into(), version.into());
+        }
+    }
+    ended(0, "")
 }
 
 fn ended(code: i32, out: &str) -> Ended {
@@ -40,21 +59,25 @@ fn ended(code: i32, out: &str) -> Ended {
 
 fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
     let last = args.last().copied().unwrap_or_default();
-    let held = || fs::read_to_string(last).unwrap_or_default();
     if program == "/usr/bin/pkexec" {
         if std::mem::take(&mut system.fail_once) || system.root != 0 {
             return ended(system.root.max(1), "");
         }
         if args[1] == "install" {
-            if let Some((name, version)) = held().split_once('|') {
-                system.installed.insert(name.into(), version.into());
-            }
-        } else if !system.deaf {
+            let files: Vec<&str> = args[2..]
+                .iter()
+                .filter(|a| a.starts_with('/'))
+                .copied()
+                .collect();
+            return install(system, &files);
+        }
+        if !system.deaf {
             system.installed.remove(last);
         }
         return ended(0, "");
     }
     if args[0] == "-qp" {
+        let held = || fs::read_to_string(last).unwrap_or_default();
         let said = system.file.clone();
         return said.map_or_else(
             || ended(0, &format!("{}\n", held())),
@@ -80,6 +103,14 @@ pub(crate) struct Bench {
 
 impl Bench {
     pub(crate) fn new() -> Self {
+        Self::bounded(Bounds {
+            packages: 8,
+            open: 8,
+            seconds: 600,
+        })
+    }
+
+    pub(crate) fn bounded(bounds: Bounds) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let shelf = Arc::new(Shelf::default());
         let system = Arc::new(Mutex::new(System::default()));
@@ -90,7 +121,8 @@ impl Bench {
             &tmp.path().join("files"),
             Arc::clone(&shelf) as Arc<dyn Stage>,
             Box::new(fake.clone()),
-        );
+        )
+        .collecting(bounds);
         Self {
             tmp,
             object,
@@ -120,19 +152,7 @@ impl Bench {
     }
 
     pub(crate) fn send(&self, key: &str, args: &[(&str, &str)]) -> Result<Applied, Refusal> {
-        let mut command = Command::new("Package", "Update", key).on("tasks");
-        for (path, text) in args {
-            command = command.arg(path, text);
-        }
-        let who = Who::from_connection(
-            Caller::Connection {
-                system_id: "1000".into(),
-                system_name: None,
-            },
-            Actor::Person,
-            sample(),
-        );
-        let sent = command.stamped_by_connection(who, Utc::from_millis(0));
+        let sent = stamped("tasks", key, args);
         match self
             .object
             .run(&sent)
@@ -144,6 +164,17 @@ impl Bench {
         }
     }
 
+    /// The same over the connection `from`, for the record `record`.
+    pub(crate) fn send_on(
+        &self,
+        from: &Connection,
+        record: &str,
+        key: &str,
+        args: &[(&str, &str)],
+    ) -> Result<Applied, Refusal> {
+        self.object.run_on(from, &stamped(record, key, args))
+    }
+
     /// `package.install` of `tasks` 1.0.0 with a file that holds `file`; the error is the detail of the refusal.
     pub(crate) fn place(&self, file: &str) -> Result<(), String> {
         let digest = self.shelf.put(file.as_bytes()).verified().digest().clone();
@@ -152,6 +183,22 @@ impl Bench {
             .map(|_| ())
             .map_err(|r| r.detail)
     }
+}
+
+fn stamped(record: &str, key: &str, args: &[(&str, &str)]) -> Stamped {
+    let mut command = Command::new("Package", "Update", key).on(record);
+    for (path, text) in args {
+        command = command.arg(path, text);
+    }
+    let who = Who::from_connection(
+        Caller::Connection {
+            system_id: "1000".into(),
+            system_name: None,
+        },
+        Actor::Person,
+        sample(),
+    );
+    command.stamped_by_connection(who, Utc::from_millis(0))
 }
 
 pub(crate) fn name() -> PackageName {
@@ -179,5 +226,15 @@ impl Subject for Bench {
     fn ignore_removals(&self) -> bool {
         self.set(|s| s.deaf = true);
         true
+    }
+}
+
+impl Collecting for Bench {
+    fn fail_after(&self, switched: usize) {
+        self.set(|s| s.fail_after = Some(switched));
+    }
+
+    fn unstage(&self, digest: &Digest) {
+        self.shelf.take(digest);
     }
 }

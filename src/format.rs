@@ -1,11 +1,12 @@
 //! Pattern: Strategy - the format `rpm` behind `SystemFormat` ([`RpmFormat`]): the lines for `rpm` and `dnf`, and
 //! reading what they answer.
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
-use fs_lib_package_command::{Prepared, State, SystemFormat, refusal};
+use fs_lib_package_command::{Prepared, State, SystemFormat, Together, refusal};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const RPM: &str = "/usr/bin/rpm";
@@ -58,6 +59,13 @@ impl RpmFormat {
         succeeded("dnf", &ended)
     }
 
+    /// ONE run of `dnf` for all `files`: one transaction of the system, one confirmation.
+    fn install_files(&self, files: &[&str]) -> Result<(), Refusal> {
+        let mut args = vec!["install", "-y", "--setopt=metadata_expire=never"];
+        args.extend_from_slice(files);
+        self.dnf(&args)
+    }
+
     pub(crate) fn owner_of(&self, path: &Path) -> Option<String> {
         let path = std::path::absolute(path).ok()?;
         let args = [
@@ -69,6 +77,16 @@ impl RpmFormat {
         let ended = self.ask(&args).ok()?;
         let text = ended.out.trim();
         (ended.code == Some(0) && !text.is_empty()).then(|| text.to_owned())
+    }
+}
+
+impl Together for RpmFormat {
+    fn install(&self, files: &[&OsStr]) -> Result<(), Refusal> {
+        let files = files
+            .iter()
+            .map(|f| f.to_str().ok_or_else(|| failed("path-not-utf8")))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.install_files(&files)
     }
 }
 
@@ -105,6 +123,10 @@ impl SystemFormat for RpmFormat {
         let file =
             PrivateFile::write(&self.dir, "rpm", bytes).map_err(|e| failed(&e.to_string()))?;
         Ok(Box::new(Waiting { of: self, file }))
+    }
+
+    fn together(&self) -> Option<&dyn Together> {
+        Some(self)
     }
 
     fn remove(&self, name: &PackageName) -> Result<(), Refusal> {
@@ -149,11 +171,10 @@ impl Prepared for Waiting<'_> {
     /// A local rpm needs no fresh repository metadata (measured 2026-11-08: a refresh of all repositories is what makes
     /// `dnf install` slow); dnf still downloads metadata when there is none.
     fn install(&self) -> Result<(), Refusal> {
-        self.of.dnf(&[
-            "install",
-            "-y",
-            "--setopt=metadata_expire=never",
-            self.path()?,
-        ])
+        self.of.install_files(&[self.path()?])
+    }
+
+    fn operand(&self) -> Option<&OsStr> {
+        Some(self.file.path().as_os_str())
     }
 }

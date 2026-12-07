@@ -11,17 +11,17 @@ publish = false
 
 [dependencies]
 # The contract crates, all at the rev the two libraries below pin: one copy of each in the graph.
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8" }
-fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8" }
-fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8" }
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "dc036fbe39c75a06a07c63e7919428fa79999f7f" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "dc036fbe39c75a06a07c63e7919428fa79999f7f" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "dc036fbe39c75a06a07c63e7919428fa79999f7f" }
 # the package command (door, proof, way back, "the file is what was asked") and the start of a system program
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "8f112585f338e83991b76377f3c75e21f34da81a" }
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "afd2c00d0911ab590a9f25a92d0379265e238a33" }
 fs-lib-system-program = { git = "https://github.com/FreeSynergy-Net/fs-lib-system-program", rev = "bae4cf138a381563604fd5a37e20371410122776" }
 
 [dev-dependencies]
 tempfile = "3"
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8", features = ["fake"] }
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "8f112585f338e83991b76377f3c75e21f34da81a", features = ["fake"] }
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "dc036fbe39c75a06a07c63e7919428fa79999f7f", features = ["fake"] }
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "afd2c00d0911ab590a9f25a92d0379265e238a33", features = ["fake"] }
 fs-lib-system-program = { git = "https://github.com/FreeSynergy-Net/fs-lib-system-program", rev = "bae4cf138a381563604fd5a37e20371410122776", features = ["fake"] }
 # for the stamp of a test command (same pin as fs-interfaces)
 fs-types = { version = "0.1", registry = "freesynergy" }

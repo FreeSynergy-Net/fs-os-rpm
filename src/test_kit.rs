@@ -1,129 +1,72 @@
-//! Pattern: Test Double - what the tests share. No test starts a program: every object here gets the [`Fake`] commander.
+//! Pattern: Test Double - a pretended system behind the commander of `fs-lib-system-program`. No test starts a program.
+//! The bytes of a pretended package are `name|version`.
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::fs;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use fs_interfaces::module::{Actor, Applied, Caller, Context as Who, Refusal};
-use fs_interfaces::object::{Command, Keyed, OsBackend};
+use fs_interfaces::object::{Command, OsBackend};
 use fs_interfaces::owner::fake::sample;
-use fs_kernel_catalogs::software::PackageName;
-use fs_kernel_signing::{Digest, Stage, Staged, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_catalogs::software::{PackageName, Version};
+use fs_kernel_signing::{Digest, Stage};
+use fs_lib_package_command::Packages;
+use fs_lib_package_command::fake::{Shelf, Subject};
+use fs_lib_system_program::Ended;
+use fs_lib_system_program::fake::{Call, Fake};
 use fs_types::Utc;
-use sha2::Digest as _;
 
 use crate::Rpm;
-use crate::commander::{Commander, Ended};
-
-struct Signer;
-impl Keyed for Signer {
-    fn key(&self) -> &'static str {
-        "test"
-    }
-}
-impl Verifier for Signer {
-    fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        Verified::by(self, request.digest.clone(), "K".into()).ok_or(VerifyError::Missing)
-    }
-}
-
-pub(crate) fn digest(bytes: &[u8]) -> Digest {
-    let mut hex = String::new();
-    for b in sha2::Sha256::digest(bytes) {
-        write!(hex, "{b:02x}").unwrap();
-    }
-    Digest::parse(&hex).unwrap()
-}
-
-pub(crate) fn proof(bytes: &[u8]) -> Verified {
-    Signer
-        .verify(&VerifyRequest::new(Path::new("x"), &digest(bytes)))
-        .unwrap()
-}
-
-#[derive(Default)]
-pub(crate) struct Shelf(Mutex<BTreeMap<Digest, Arc<Staged>>>);
-
-impl Shelf {
-    pub(crate) fn put_as(&self, key: Digest, staged: Staged) -> Arc<Staged> {
-        let staged = Arc::new(staged);
-        self.0.lock().unwrap().insert(key, Arc::clone(&staged));
-        staged
-    }
-
-    pub(crate) fn put(&self, bytes: &[u8]) -> Arc<Staged> {
-        self.put_as(digest(bytes), Staged::new(proof(bytes), bytes.to_vec()))
-    }
-}
-
-impl Stage for Shelf {
-    fn staged(&self, digest: &Digest) -> Option<Arc<Staged>> {
-        self.0.lock().unwrap().get(digest).cloned()
-    }
-}
-
-/// One call: program, arguments, and what the last argument held while the program ran.
-pub(crate) type Call = (String, Vec<String>, Option<Vec<u8>>);
 
 #[derive(Default)]
 pub(crate) struct System {
-    pub(crate) calls: Vec<Call>,
-    /// The answer of every query (`rpm`): exit code and output.
-    pub(crate) query: (i32, String),
-    /// The exit code of `pkexec`.
+    /// What is installed, by name.
+    pub(crate) installed: BTreeMap<String, String>,
+    /// Replaces the answer of every query of the system: exit code and output.
+    pub(crate) query: Option<(i32, String)>,
+    /// Replaces the answer about a file.
+    pub(crate) file: Option<(i32, String)>,
+    /// The exit code of every `pkexec` run; anything but 0 changes nothing.
     pub(crate) root: i32,
-    /// What the queries answer after the next `pkexec`.
-    pub(crate) then: Option<(i32, String)>,
-    /// No program can be started.
-    pub(crate) gone: bool,
+    /// The next `pkexec` run fails and changes nothing.
+    pub(crate) fail_once: bool,
+    /// A removal says it went well and does nothing.
+    pub(crate) deaf: bool,
 }
 
-#[derive(Clone, Default)]
-pub(crate) struct Fake(Arc<Mutex<System>>);
-
-impl Fake {
-    pub(crate) fn set(&self, change: impl FnOnce(&mut System)) {
-        change(&mut self.0.lock().unwrap());
-    }
-
-    pub(crate) fn calls(&self) -> Vec<Call> {
-        self.0.lock().unwrap().calls.clone()
-    }
-
-    /// What was asked with root rights.
-    pub(crate) fn as_root(&self) -> Vec<Vec<String>> {
-        let calls = self.calls().into_iter();
-        calls.filter(|c| c.0 == "pkexec").map(|c| c.1).collect()
-    }
+fn ended(code: i32, out: &str) -> Ended {
+    Ended::new(Some(code), out, "boom")
 }
 
-impl Commander for Fake {
-    fn run(&self, program: &str, args: &[&str]) -> Result<Ended, String> {
-        let mut system = self.0.lock().unwrap();
-        let file = args.last().and_then(|p| fs::read(p).ok());
-        let line = args.iter().map(|a| (*a).to_owned()).collect();
-        system.calls.push((program.to_owned(), line, file));
-        if system.gone {
-            return Err(format!("{program}: not found"));
+fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
+    let last = args.last().copied().unwrap_or_default();
+    let held = || fs::read_to_string(last).unwrap_or_default();
+    if program == "/usr/bin/pkexec" {
+        if std::mem::take(&mut system.fail_once) || system.root != 0 {
+            return ended(system.root.max(1), "");
         }
-        Ok(if program == "pkexec" {
-            if let Some(next) = system.then.take() {
-                system.query = next;
+        if args[1] == "install" {
+            if let Some((name, version)) = held().split_once('|') {
+                system.installed.insert(name.into(), version.into());
             }
-            Ended {
-                code: Some(system.root),
-                out: String::new(),
-                err: "boom".into(),
-            }
-        } else {
-            Ended {
-                code: Some(system.query.0),
-                out: system.query.1.clone(),
-                err: "boom".into(),
-            }
-        })
+        } else if !system.deaf {
+            system.installed.remove(last);
+        }
+        return ended(0, "");
+    }
+    if args[0] == "-qp" {
+        let said = system.file.clone();
+        return said.map_or_else(
+            || ended(0, &format!("{}\n", held())),
+            |(code, out)| ended(code, &out),
+        );
+    }
+    if let Some((code, out)) = &system.query {
+        return ended(*code, out);
+    }
+    match system.installed.get(last) {
+        Some(version) => ended(0, &format!("{last}|{version}\n")),
+        None => ended(1, ""),
     }
 }
 
@@ -131,14 +74,18 @@ pub(crate) struct Bench {
     pub(crate) tmp: tempfile::TempDir,
     pub(crate) object: Rpm,
     pub(crate) shelf: Arc<Shelf>,
-    pub(crate) fake: Fake,
+    system: Arc<Mutex<System>>,
+    fake: Fake,
 }
 
 impl Bench {
     pub(crate) fn new() -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let shelf = Arc::new(Shelf::default());
-        let fake = Fake::default();
+        let system = Arc::new(Mutex::new(System::default()));
+        let seen = Arc::clone(&system);
+        let fake =
+            Fake::new(move |program, args| Ok(answer(&mut seen.lock().unwrap(), program, args)));
         let object = Rpm::with_commander(
             &tmp.path().join("files"),
             Arc::clone(&shelf) as Arc<dyn Stage>,
@@ -148,17 +95,23 @@ impl Bench {
             tmp,
             object,
             shelf,
+            system,
             fake,
         }
     }
 
-    pub(crate) fn installed(&self, version: &str) {
-        self.fake
-            .set(|s| s.query = (0, format!("tasks|{version}\n")));
+    pub(crate) fn set(&self, change: impl FnOnce(&mut System)) {
+        change(&mut self.system.lock().unwrap());
     }
 
-    pub(crate) fn absent(&self) {
-        self.fake.set(|s| s.query = (1, String::new()));
+    pub(crate) fn calls(&self) -> Vec<Call> {
+        self.fake.calls()
+    }
+
+    /// What was asked with root rights.
+    pub(crate) fn as_root(&self) -> Vec<Call> {
+        let calls = self.calls().into_iter();
+        calls.filter(|c| c.program == "/usr/bin/pkexec").collect()
     }
 
     /// Nothing of ours is left in the folder.
@@ -166,13 +119,8 @@ impl Bench {
         fs::read_dir(self.tmp.path().join("files")).map_or(true, |d| d.count() == 0)
     }
 
-    pub(crate) fn send(
-        &self,
-        key: &str,
-        record: &str,
-        args: &[(&str, &str)],
-    ) -> Result<Applied, Refusal> {
-        let mut command = Command::new("Package", "Update", key).on(record);
+    pub(crate) fn send(&self, key: &str, args: &[(&str, &str)]) -> Result<Applied, Refusal> {
+        let mut command = Command::new("Package", "Update", key).on("tasks");
         for (path, text) in args {
             command = command.arg(path, text);
         }
@@ -196,22 +144,11 @@ impl Bench {
         }
     }
 
-    /// `package.install` of `tasks` 1.0.0 naming the hash of `bytes`; the error is the detail of the refusal.
-    pub(crate) fn place(&self, key: &str, bytes: &[u8]) -> Result<String, String> {
-        let d = digest(bytes);
-        let args = [
-            ("version", "1.0.0"),
-            ("digest", d.as_str()),
-            ("source", "s"),
-        ];
-        self.send(key, "tasks", &args)
-            .map(|a| a.text)
-            .map_err(|r| r.detail)
-    }
-
-    pub(crate) fn restore(&self, previous: Option<&str>) -> Result<(), String> {
-        let args: Vec<_> = previous.iter().map(|v| ("version", *v)).collect();
-        self.send("package.restore", "tasks", &args)
+    /// `package.install` of `tasks` 1.0.0 with a file that holds `file`; the error is the detail of the refusal.
+    pub(crate) fn place(&self, file: &str) -> Result<(), String> {
+        let digest = self.shelf.put(file.as_bytes()).verified().digest().clone();
+        let args = [("version", "1.0.0"), ("digest", digest.as_str())];
+        self.send("package.install", &args)
             .map(|_| ())
             .map_err(|r| r.detail)
     }
@@ -219,4 +156,28 @@ impl Bench {
 
 pub(crate) fn name() -> PackageName {
     PackageName::new("tasks").unwrap()
+}
+
+impl Subject for Bench {
+    fn packages(&self) -> &dyn Packages {
+        &self.object.0
+    }
+
+    fn offer(&self, name: &PackageName, version: Version) -> Digest {
+        let file = format!("{}|{version}", name.as_str());
+        self.shelf.put(file.as_bytes()).verified().digest().clone()
+    }
+
+    fn fail_next_switch(&self) {
+        self.set(|s| s.fail_once = true);
+    }
+
+    fn jam_keeping(&self) -> bool {
+        false
+    }
+
+    fn ignore_removals(&self) -> bool {
+        self.set(|s| s.deaf = true);
+        true
+    }
 }

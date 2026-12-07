@@ -166,7 +166,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fs-interfaces"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8#ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8"
 dependencies = [
  "capnp",
  "fs-kernel-registry",
@@ -177,7 +177,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-catalogs"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8#ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8"
 dependencies = [
  "fs-kernel-registry",
  "fs-kernel-signing",
@@ -187,14 +187,33 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8#ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8"
 
 [[package]]
 name = "fs-kernel-signing"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8#ec5fa061b66f49d3baad1cd87d71f6f35f2ebbc8"
 dependencies = [
  "fs-kernel-registry",
+]
+
+[[package]]
+name = "fs-lib-package-command"
+version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=8f112585f338e83991b76377f3c75e21f34da81a#8f112585f338e83991b76377f3c75e21f34da81a"
+dependencies = [
+ "fs-interfaces",
+ "fs-kernel-catalogs",
+ "fs-kernel-signing",
+ "sha2",
+]
+
+[[package]]
+name = "fs-lib-system-program"
+version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-system-program?rev=bae4cf138a381563604fd5a37e20371410122776#bae4cf138a381563604fd5a37e20371410122776"
+dependencies = [
+ "tempfile",
 ]
 
 [[package]]
@@ -204,8 +223,9 @@ dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
  "fs-kernel-signing",
+ "fs-lib-package-command",
+ "fs-lib-system-program",
  "fs-types",
- "sha2",
  "tempfile",
 ]
 

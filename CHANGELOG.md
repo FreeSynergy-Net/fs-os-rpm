@@ -7,11 +7,13 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 ### English
 
 - Several packages in one run (card INST-MULTI): the files of a transaction go to the package manager in ONE call; `collecting` takes the bounds, `run_on` the connection. `fits` reads `os-release.id` and `os-release.id-like`.
+- Library 7795fbac and contract fs-kernel-interfaces 1c94220f: three more rules of a transaction are run here; a `package.commit` with an argument no longer uses the name up.
 - Written with the help of Claude (Anthropic).
 
 ### Deutsch
 
 - Mehrere Pakete in einem Lauf (Karte INST-MULTI): die Dateien einer Transaktion gehen in EINEM Aufruf an den Paketverwalter; `collecting` nimmt die Grenzen, `run_on` die Verbindung. `fits` liest `os-release.id` und `os-release.id-like`.
+- Bibliothek 7795fbac und Vertrag fs-kernel-interfaces 1c94220f: drei weitere Regeln einer Transaktion laufen hier mit; ein `package.commit` mit Argument verbraucht den Namen nicht mehr.
 - Mit Hilfe von Claude (Anthropic) geschrieben.
 
 ## 0.1.0

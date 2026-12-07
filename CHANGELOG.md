@@ -11,6 +11,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - The way back is bound to what the object itself replaced: it removes only what was installed where nothing was, never downgrades, and no longer reports success when the system is not as before.
 - Removing reaches `dnf` only for a package that is installed under exactly that name.
 - One command installs one file.
+- The command rules and the program start are the shared libraries `fs-lib-package-command` and `fs-lib-system-program`. The file must hold the named package and version before `dnf` sees it; after an install or a removal the system must be as asked. Unknown arguments are refused on every command; programs are started by absolute path with a fixed environment.
 - Written with the help of Claude (Anthropic).
 
 ### Deutsch
@@ -20,3 +21,4 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Der Rückweg ist an das gebunden, was das Objekt selbst ersetzt hat: er entfernt nur, was dort installiert wurde, wo nichts war, stuft nie zurück und meldet keinen Erfolg mehr, wenn das System nicht wie vorher ist.
 - Das Entfernen erreicht `dnf` nur für ein Paket, das unter genau diesem Namen installiert ist.
 - Ein Befehl installiert eine Datei.
+- Die Regeln der Befehle und der Programmstart sind die gemeinsamen Bibliotheken `fs-lib-package-command` und `fs-lib-system-program`. Die Datei muss das genannte Paket in der genannten Fassung enthalten, bevor `dnf` sie sieht; nach Installieren oder Entfernen muss das System wie gewünscht sein. Unbekannte Argumente werden bei jedem Befehl abgelehnt; Programme werden mit absolutem Pfad und fester Umgebung gestartet.

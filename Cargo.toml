@@ -1,0 +1,23 @@
+[package]
+name = "fs-os-rpm"
+description = "FreeSynergy OS object for the format rpm: hands verified bytes to dnf, asks the system what is installed, removes again"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-os-rpm"
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+# The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "41262763d7130b23508005bb58abc10bef26b5c1" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "41262763d7130b23508005bb58abc10bef26b5c1" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "41262763d7130b23508005bb58abc10bef26b5c1" }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "41262763d7130b23508005bb58abc10bef26b5c1", features = ["fake"] }
+# for the stamp of a test command (same pin as fs-interfaces)
+fs-types = { version = "0.1", registry = "freesynergy" }

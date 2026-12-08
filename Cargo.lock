@@ -166,7 +166,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fs-interfaces"
 version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
 dependencies = [
  "capnp",
  "fs-kernel-formats",
@@ -178,7 +178,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-catalogs"
 version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
 dependencies = [
  "fs-kernel-formats",
  "fs-kernel-registry",
@@ -189,7 +189,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-formats"
 version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
 dependencies = [
  "fs-kernel-registry",
 ]
@@ -197,12 +197,12 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
 
 [[package]]
 name = "fs-kernel-signing"
 version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
 dependencies = [
  "fs-kernel-registry",
  "sha2",
@@ -211,7 +211,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=e34f4393d8f5f1717433989bf1d8da07efffb399#e34f4393d8f5f1717433989bf1d8da07efffb399"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=af6cae7ce8c32b9a0b8c3a6fef94dee62534c85f#af6cae7ce8c32b9a0b8c3a6fef94dee62534c85f"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
@@ -241,9 +241,9 @@ dependencies = [
 
 [[package]]
 name = "fs-types"
-version = "0.1.2"
+version = "0.1.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2f0e0b8b19aed6e4c04db6d72e00513993d4e4760a59aa7cd35fd606824fc8fd"
+checksum = "223d6ec66a06af0c93531b67c5c6f93650c162d2ac0fe11e4042a9921ccf176f"
 dependencies = [
  "capnp",
  "chrono",
@@ -254,6 +254,7 @@ dependencies = [
  "oxilangtag",
  "rust_decimal",
  "semver",
+ "strsim",
  "strum",
  "unicode-normalization",
  "uuid",
@@ -732,6 +733,12 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+
+[[package]]
+name = "strsim"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "strum"

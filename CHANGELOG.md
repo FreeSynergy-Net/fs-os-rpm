@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Library fs-lib-package-command b8f4378e and contract fs-kernel-interfaces 14ae29a3 (0.6.0). Pins only, no code change here.
 - Several packages in one run (card INST-MULTI): the files of a transaction go to the package manager in ONE call; `collecting` takes the bounds. `fits` reads `os-release.id` and `os-release.id-like`.
 - Library 7795fbac and contract fs-kernel-interfaces 1c94220f: three more rules of a transaction are run here; a `package.commit` with an argument no longer uses the name up.
 - Library 6424330f and contract fs-kernel-interfaces 90f14a5 (v0.5.4): transactions work through `OsBackend::run`, bound to the connection of the sender; `run_on` is removed.
@@ -13,6 +14,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Bibliothek fs-lib-package-command b8f4378e und Vertrag fs-kernel-interfaces 14ae29a3 (0.6.0). Nur die Pins, hier kein Code geaendert.
 - Mehrere Pakete in einem Lauf (Karte INST-MULTI): die Dateien einer Transaktion gehen in EINEM Aufruf an den Paketverwalter; `collecting` nimmt die Grenzen. `fits` liest `os-release.id` und `os-release.id-like`.
 - Bibliothek 7795fbac und Vertrag fs-kernel-interfaces 1c94220f: drei weitere Regeln einer Transaktion laufen hier mit; ein `package.commit` mit Argument verbraucht den Namen nicht mehr.
 - Bibliothek 6424330f und Vertrag fs-kernel-interfaces 90f14a5 (v0.5.4): Transaktionen gehen ueber `OsBackend::run`, gebunden an die Verbindung des Absenders; `run_on` ist entfernt.

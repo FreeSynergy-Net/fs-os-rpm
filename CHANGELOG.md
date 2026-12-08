@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Command `package.state` (library fs-lib-package-command e34f4393, contract fs-kernel-interfaces 6441b0b9, 0.6.1). A package counts as not installed only when `rpm` says so for exactly this name without reporting an error; every other unreadable answer is an error (before: exit code 1 or an answer about another name read as not installed).
 - Library fs-lib-package-command b8f4378e and contract fs-kernel-interfaces 14ae29a3 (0.6.0). Pins only, no code change here.
 - Several packages in one run (card INST-MULTI): the files of a transaction go to the package manager in ONE call; `collecting` takes the bounds. `fits` reads `os-release.id` and `os-release.id-like`.
 - Library 7795fbac and contract fs-kernel-interfaces 1c94220f: three more rules of a transaction are run here; a `package.commit` with an argument no longer uses the name up.
@@ -14,6 +15,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Befehl `package.state` (Bibliothek fs-lib-package-command e34f4393, Vertrag fs-kernel-interfaces 6441b0b9, 0.6.1). Nicht installiert ist ein Paket nur, wenn `rpm` das fuer genau diesen Namen sagt und keinen Fehler meldet; jede andere unlesbare Antwort ist ein Fehler (vorher: Rueckgabewert 1 oder eine Antwort zu einem anderen Namen galt als nicht installiert).
 - Bibliothek fs-lib-package-command b8f4378e und Vertrag fs-kernel-interfaces 14ae29a3 (0.6.0). Nur die Pins, hier kein Code geaendert.
 - Mehrere Pakete in einem Lauf (Karte INST-MULTI): die Dateien einer Transaktion gehen in EINEM Aufruf an den Paketverwalter; `collecting` nimmt die Grenzen. `fits` liest `os-release.id` und `os-release.id-like`.
 - Bibliothek 7795fbac und Vertrag fs-kernel-interfaces 1c94220f: drei weitere Regeln einer Transaktion laufen hier mit; ein `package.commit` mit Argument verbraucht den Namen nicht mehr.

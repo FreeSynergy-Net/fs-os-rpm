@@ -165,8 +165,8 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "fs-interfaces"
-version = "0.6.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=14ae29a3144658180699abf878027841d6f5639a#14ae29a3144658180699abf878027841d6f5639a"
+version = "0.6.1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
 dependencies = [
  "capnp",
  "fs-kernel-formats",
@@ -177,8 +177,8 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-catalogs"
-version = "0.6.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=14ae29a3144658180699abf878027841d6f5639a#14ae29a3144658180699abf878027841d6f5639a"
+version = "0.6.1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
 dependencies = [
  "fs-kernel-formats",
  "fs-kernel-registry",
@@ -188,21 +188,21 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.6.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=14ae29a3144658180699abf878027841d6f5639a#14ae29a3144658180699abf878027841d6f5639a"
+version = "0.6.1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
 dependencies = [
  "fs-kernel-registry",
 ]
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.6.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=14ae29a3144658180699abf878027841d6f5639a#14ae29a3144658180699abf878027841d6f5639a"
+version = "0.6.1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
 
 [[package]]
 name = "fs-kernel-signing"
-version = "0.6.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=14ae29a3144658180699abf878027841d6f5639a#14ae29a3144658180699abf878027841d6f5639a"
+version = "0.6.1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=6441b0b96a2574423a83c0bf2d75ed71e57018e5#6441b0b96a2574423a83c0bf2d75ed71e57018e5"
 dependencies = [
  "fs-kernel-registry",
  "sha2",
@@ -211,7 +211,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=b8f4378e2b59187496d952af0fb4ca81d44d5fcf#b8f4378e2b59187496d952af0fb4ca81d44d5fcf"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=e34f4393d8f5f1717433989bf1d8da07efffb399#e34f4393d8f5f1717433989bf1d8da07efffb399"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",

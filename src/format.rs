@@ -28,6 +28,30 @@ fn succeeded(program: &str, ended: &Ended) -> Result<(), Refusal> {
     Err(failed(&format!("{program} {code}: {}", ended.error_text())))
 }
 
+/// What a successful query of the system lists under `name`; `None`: a line cannot be read or none is about `name`.
+fn installed(out: &str, name: &PackageName) -> Option<State> {
+    let lines = out
+        .lines()
+        .map(|l| l.split_once('|'))
+        .collect::<Option<Vec<_>>>()?;
+    let versions: Vec<&str> = lines
+        .into_iter()
+        .filter(|(n, _)| *n == name.as_str())
+        .map(|(_, v)| v.trim())
+        .collect();
+    match versions.as_slice() {
+        [] => None,
+        [one] => Some(State::Present(Version::parse(one))),
+        _ => Some(State::Present(None)),
+    }
+}
+
+/// The sentence of `rpm` for exactly this name (it is started with `LC_ALL=C`), and no error beside it.
+fn says_not_installed(ended: &Ended, name: &PackageName) -> bool {
+    ended.out.trim_end() == format!("package {} is not installed", name.as_str())
+        && !ended.error_text().contains("error:")
+}
+
 /// How `rpm` and `dnf` are spoken to.
 pub(crate) struct RpmFormat {
     dir: PathBuf,
@@ -91,27 +115,15 @@ impl Together for RpmFormat {
 }
 
 impl SystemFormat for RpmFormat {
-    /// Only an answer for exactly this name counts (`rpm -q` also takes `name-version`).
+    /// Only an answer for exactly this name counts (`rpm -q` also takes `name-version`). Nothing is there only when
+    /// `rpm` says so in its own words and reports no error beside it: exit code 1 alone also ends a broken query.
     fn state(&self, name: &PackageName) -> Result<State, Refusal> {
         let ended = self.ask(&["-q", "--qf", NAME_AND_VERSION, name.as_str()])?;
+        let unclear = || failed(&format!("rpm: {}", ended.error_text()));
         match ended.code {
-            Some(0) => {
-                let versions: Vec<&str> = ended
-                    .out
-                    .lines()
-                    .filter_map(|l| l.split_once('|'))
-                    .filter(|(n, _)| *n == name.as_str())
-                    .map(|(_, v)| v.trim())
-                    .collect();
-                Ok(match versions.as_slice() {
-                    [] => State::Absent,
-                    [one] => State::Present(Version::parse(one)),
-                    _ => State::Present(None),
-                })
-            }
-            // rpm answers 1 for "package is not installed"
-            Some(1) => Ok(State::Absent),
-            _ => Err(failed(&format!("rpm: {}", ended.error_text()))),
+            Some(0) => installed(&ended.out, name).ok_or_else(unclear),
+            Some(1) if says_not_installed(&ended, name) => Ok(State::Absent),
+            _ => Err(unclear()),
         }
     }
 

@@ -2,7 +2,7 @@
 
 The OS object of the format `rpm`, key `rpm`, behind the trait `OsBackend` of `fs-interfaces`.
 
-Built with `Rpm::new(dir, stage)`; `dir` is a private folder for the file handed to `dnf`. It serves `package.install`, `package.update`, `package.restore` and `package.uninstall`. What these commands mean (arguments, the proof of the bytes, the way back) is `fs-lib-package-command`; the start of `rpm`, `dnf` and `pkexec` and the private file are `fs-lib-system-program`. Here is only the format:
+Built with `Rpm::new(dir, stage)`; `dir` is a private folder for the file handed to `dnf`. It serves `package.install`, `package.update`, `package.restore`, `package.uninstall`, `package.commit` and `package.state` (not installed only when `rpm` says so for exactly that name without an error; a version that is not MAJOR.MINOR.PATCH answers `unknown`). What these commands mean (arguments, the proof of the bytes, the way back) is `fs-lib-package-command`; the start of `rpm`, `dnf` and `pkexec` and the private file are `fs-lib-system-program`. Here is only the format:
 
 - install: the file is written to the private folder, `rpm -qp` says what it holds (it must be the named package and version), `pkexec dnf install` installs it, the file is removed. Afterwards the system must be at that version.
 - way back: without `version`, after an install where nothing was, the package is removed again. Going back to an older version is the person's decision: `not-restored`.

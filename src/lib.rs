@@ -18,3 +18,5 @@ pub use rpm::Rpm;
 mod test_kit;
 #[cfg(all(test, unix))]
 mod tests;
+#[cfg(all(test, unix))]
+mod tests_state;

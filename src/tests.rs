@@ -148,7 +148,7 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     assert_eq!(bench.object.installed_version(&name()), None);
     says(0, "other|1.0.0\n");
     let refused = bench.send("package.uninstall", &[]).unwrap_err();
-    assert_eq!(refused.detail, "not-installed");
+    assert_eq!(refused.detail, "rpm: boom");
     says(2, "");
     let refused = bench.send("package.uninstall", &[]).unwrap_err();
     assert_eq!(refused.detail, "rpm: boom");
@@ -164,7 +164,7 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
 }
 
 #[test]
-fn it_fits_a_linux_with_dnf_and_serves_five_commands() {
+fn it_fits_a_linux_with_dnf_and_serves_six_commands() {
     let bench = Bench::new();
     let host =
         |triplet: &str, words: &str| Host::new(triplet, vec![Value::new("os-release.id", words)]);
@@ -178,7 +178,14 @@ fn it_fits_a_linux_with_dnf_and_serves_five_commands() {
     assert!(!bench.object.fits(&host("x86_64-pc-windows-msvc", "fedora")));
     assert!(!bench.object.fits(&Host::new(linux, Vec::new())));
     assert_eq!(bench.object.key(), "rpm");
-    for key in ["install", "update", "restore", "uninstall", "commit"] {
+    for key in [
+        "install",
+        "update",
+        "restore",
+        "uninstall",
+        "commit",
+        "state",
+    ] {
         assert!(bench.object.serves(&format!("package.{key}")));
     }
     assert!(!bench.object.serves("files.list"));

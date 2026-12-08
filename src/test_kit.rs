@@ -89,7 +89,7 @@ fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
     }
     match system.installed.get(last) {
         Some(version) => ended(0, &format!("{last}|{version}\n")),
-        None => ended(1, ""),
+        None => Ended::new(Some(1), &format!("package {last} is not installed\n"), ""),
     }
 }
 
@@ -155,7 +155,7 @@ impl Bench {
         self.answer(&stamped(None, "tasks", key, args))
     }
 
-    fn answer(&self, sent: &Stamped) -> Result<Applied, Refusal> {
+    pub(crate) fn answer(&self, sent: &Stamped) -> Result<Applied, Refusal> {
         match self
             .object
             .run(sent)
@@ -188,7 +188,12 @@ impl Bench {
     }
 }
 
-fn stamped(from: Option<&Connection>, record: &str, key: &str, args: &[(&str, &str)]) -> Stamped {
+pub(crate) fn stamped(
+    from: Option<&Connection>,
+    record: &str,
+    key: &str,
+    args: &[(&str, &str)],
+) -> Stamped {
     let mut command = Command::new("Package", "Update", key).on(record);
     for (path, text) in args {
         command = command.arg(path, text);

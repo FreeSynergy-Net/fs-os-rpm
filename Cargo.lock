@@ -165,10 +165,12 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "fs-interfaces"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "b5df2a48109ce42612b2cebe1d8765af0598ce6aa8c5636e862fd052541477be"
 dependencies = [
  "capnp",
+ "fs-kernel-decision",
  "fs-kernel-formats",
  "fs-kernel-registry",
  "fs-types",
@@ -177,8 +179,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-catalogs"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "64029b76b3da96b6063bd11ad49e35ea63aabbcb19287daad060dbb5885aca7b"
 dependencies = [
  "fs-kernel-formats",
  "fs-kernel-registry",
@@ -187,22 +190,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-decision"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "d28c041fab00b0fb965b9e8382586f4c22b6d98be0502f8f737a7505b5a40b3f"
+dependencies = [
+ "fs-kernel-registry",
+ "fs-types",
+]
+
+[[package]]
 name = "fs-kernel-formats"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "aaca32d0411edf232594edf1a72c49f93e05066abeb97f67f5d6ad87e23d31e4"
 dependencies = [
  "fs-kernel-registry",
 ]
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "034474da7bf969efee4f1db51bf84919fee4e69ffc51a1f3177b86e3cf216c10"
 
 [[package]]
 name = "fs-kernel-signing"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "19ac18b17319ddc39e1e4d3e00be66e3742848729e753def89fd4c493fc65056"
 dependencies = [
  "fs-kernel-registry",
  "sha2",
@@ -211,7 +227,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=cd1bf24b8aeb149119a254e2ba5ebdb7afa147fc#cd1bf24b8aeb149119a254e2ba5ebdb7afa147fc"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=901055c8522e0f4478897d9f33425a2da0b9e635#901055c8522e0f4478897d9f33425a2da0b9e635"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",

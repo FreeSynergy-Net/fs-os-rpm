@@ -6,11 +6,11 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use fs_interfaces::module::{Actor, Applied, Caller, Connection, Context as Who, Refusal};
-use fs_interfaces::object::{Command, OsBackend, Stamped};
+use fs_interfaces::object::{OsBackend, Stamped};
 use fs_interfaces::owner::fake::sample;
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_signing::{Digest, Stage};
-use fs_lib_package_command::fake::{Collecting, Shelf, Subject};
+use fs_lib_package_command::fake::{Collecting, Shelf, Subject, command};
 use fs_lib_package_command::{Bounds, Packages};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
@@ -184,7 +184,7 @@ impl Bench {
         let args = [("version", "1.0.0"), ("digest", digest.as_str())];
         self.send("package.install", &args)
             .map(|_| ())
-            .map_err(|r| r.detail)
+            .map_err(|r| r.detail().to_owned())
     }
 }
 
@@ -194,7 +194,7 @@ pub(crate) fn stamped(
     key: &str,
     args: &[(&str, &str)],
 ) -> Stamped {
-    let mut command = Command::new("Package", "Update", key).on(record);
+    let mut command = command("Update", key).on(record);
     for (path, text) in args {
         command = command.arg(path, text);
     }

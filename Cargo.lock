@@ -9,6 +9,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
+name = "async-trait"
+version = "0.1.92"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -165,23 +176,18 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "fs-interfaces"
-version = "0.6.10"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "b5df2a48109ce42612b2cebe1d8765af0598ce6aa8c5636e862fd052541477be"
+checksum = "6b11384292cfeeb5f884bfd26b334843b219103821fa49cf0acfd553f35db355"
 dependencies = [
- "capnp",
- "fs-kernel-decision",
- "fs-kernel-formats",
- "fs-kernel-registry",
- "fs-types",
- "semver",
+ "fs-kernel-interfaces",
 ]
 
 [[package]]
 name = "fs-kernel-catalogs"
-version = "0.6.10"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "64029b76b3da96b6063bd11ad49e35ea63aabbcb19287daad060dbb5885aca7b"
+checksum = "faa5abe88642ec141b7b45b2ee839e8a340608d45e9dce968b05dbb3c20fc0ec"
 dependencies = [
  "fs-kernel-formats",
  "fs-kernel-registry",
@@ -191,43 +197,69 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.6.10"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "d28c041fab00b0fb965b9e8382586f4c22b6d98be0502f8f737a7505b5a40b3f"
+checksum = "6112d27325f8a451d5ecdbc77de9994ffb2cc9403464ea3c5cf4365cfd59e075"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
 ]
 
 [[package]]
-name = "fs-kernel-formats"
-version = "0.6.10"
+name = "fs-kernel-fixture-kit"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "aaca32d0411edf232594edf1a72c49f93e05066abeb97f67f5d6ad87e23d31e4"
+checksum = "faef89643fe2b7dd2e09294dcf7467c271610abe1cc92d85f84edac94173b6f9"
+dependencies = [
+ "async-trait",
+]
+
+[[package]]
+name = "fs-kernel-formats"
+version = "0.7.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "856bf7f2718eff63866472de43a73d887de9e02125f1abaac044ce04e2599aff"
 dependencies = [
  "fs-kernel-registry",
+ "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-interfaces"
+version = "0.7.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "cd2c14cab4fb3e83c051e6a70e074f67d4a30d2f485f1f729d67834baa659aa0"
+dependencies = [
+ "capnp",
+ "fs-kernel-decision",
+ "fs-kernel-fixture-kit",
+ "fs-kernel-formats",
+ "fs-kernel-registry",
+ "fs-types",
+ "semver",
 ]
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.6.10"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "034474da7bf969efee4f1db51bf84919fee4e69ffc51a1f3177b86e3cf216c10"
+checksum = "06b59e23ee7853a55864cc5e0604ee07199bcd4d73dc89a2266eec9a35094b76"
 
 [[package]]
 name = "fs-kernel-signing"
-version = "0.6.10"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "19ac18b17319ddc39e1e4d3e00be66e3742848729e753def89fd4c493fc65056"
+checksum = "ecbda59e1b341a543e4c10e7e91ab7e0cc8fdf6fb76c59cb4fe862744b7ee7f8"
 dependencies = [
  "fs-kernel-registry",
+ "fs-types",
  "sha2",
 ]
 
 [[package]]
 name = "fs-lib-package-command"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=901055c8522e0f4478897d9f33425a2da0b9e635#901055c8522e0f4478897d9f33425a2da0b9e635"
+version = "0.2.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=dff944d6f99fcd27b0d800cb7041ab4c31044e55#dff944d6f99fcd27b0d800cb7041ab4c31044e55"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
@@ -244,7 +276,7 @@ dependencies = [
 
 [[package]]
 name = "fs-os-rpm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",

@@ -6,17 +6,13 @@ use std::path::{Path, PathBuf};
 
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
-use fs_lib_package_command::{Prepared, State, SystemFormat, Together, refusal};
+use fs_lib_package_command::{Prepared, State, SystemFormat, Together, failed};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const RPM: &str = "/usr/bin/rpm";
 const DNF: &str = "/usr/bin/dnf";
 /// Name and version, one package per line; asked of the system and of a file in the same words.
 const NAME_AND_VERSION: &str = "%{NAME}|%{VERSION}\\n";
-
-fn failed(detail: &str) -> Refusal {
-    refusal("failed", 500, detail)
-}
 
 fn succeeded(program: &str, ended: &Ended) -> Result<(), Refusal> {
     if ended.code == Some(0) {

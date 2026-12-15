@@ -1,27 +1,28 @@
 [package]
 name = "fs-os-rpm"
 description = "FreeSynergy OS object for the format rpm: hands verified bytes to dnf, asks the system what is installed, removes again"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-os-rpm"
-rust-version = "1.89"
+rust-version = "1.95"
 publish = false
 
 [dependencies]
 # The contract crates, all at the rev the two libraries below pin: one copy of each in the graph.
-fs-interfaces = { version = "0.6.10", registry = "freesynergy" }
-fs-kernel-catalogs = { version = "0.6.10", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.6.10", registry = "freesynergy" }
-# the package command (door, proof, way back, "the file is what was asked") and the start of a system program
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "901055c8522e0f4478897d9f33425a2da0b9e635" }
+fs-interfaces = { version = "0.7.0", registry = "freesynergy" }
+fs-kernel-catalogs = { version = "0.7.0", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.7.0", registry = "freesynergy" }
+# the package command (door, proof, way back, "the file is what was asked") and the start of a system program.
+# DEV-ONLY (CLAUDE.md 4b): fs-lib-package-command is a git rev (0.2.0 head) until the registry serves it; no release from this.
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "dff944d6f99fcd27b0d800cb7041ab4c31044e55" }
 fs-lib-system-program = { git = "https://github.com/FreeSynergy-Net/fs-lib-system-program", rev = "bae4cf138a381563604fd5a37e20371410122776" }
 
 [dev-dependencies]
 tempfile = "3"
-fs-interfaces = { version = "0.6.10", registry = "freesynergy", features = ["conformance", "fake"] }
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "901055c8522e0f4478897d9f33425a2da0b9e635", features = ["fake"] }
+fs-interfaces = { version = "0.7.0", registry = "freesynergy", features = ["conformance", "fake"] }
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "dff944d6f99fcd27b0d800cb7041ab4c31044e55", features = ["fake"] }
 fs-lib-system-program = { git = "https://github.com/FreeSynergy-Net/fs-lib-system-program", rev = "bae4cf138a381563604fd5a37e20371410122776", features = ["fake"] }
 # for the stamp of a test command (same pin as fs-interfaces)
 fs-types = { version = "0.1", registry = "freesynergy" }

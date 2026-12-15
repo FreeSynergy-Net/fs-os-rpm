@@ -39,7 +39,7 @@ fn the_files_of_a_transaction_are_one_run_as_root() {
         ];
         // without a connection nothing is noted
         let refused = bench.send("package.install", &args).unwrap_err();
-        assert_eq!(refused.detail, "no-connection");
+        assert_eq!(refused.detail(), "no-connection");
         bench.send_on(&me, name, "package.install", &args).unwrap();
     }
     assert!(bench.as_root().is_empty() && bench.clean());
@@ -148,10 +148,10 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     assert_eq!(bench.object.installed_version(&name()), None);
     says(0, "other|1.0.0\n");
     let refused = bench.send("package.uninstall", &[]).unwrap_err();
-    assert_eq!(refused.detail, "rpm: boom");
+    assert_eq!(refused.detail(), "rpm: boom");
     says(2, "");
     let refused = bench.send("package.uninstall", &[]).unwrap_err();
-    assert_eq!(refused.detail, "rpm: boom");
+    assert_eq!(refused.detail(), "rpm: boom");
     says(0, "tasks 1.0.0-1\n");
     assert_eq!(
         bench.object.owner_of(Path::new("/usr/bin/tasks")),
@@ -190,5 +190,5 @@ fn it_fits_a_linux_with_dnf_and_serves_six_commands() {
     }
     assert!(!bench.object.serves("files.list"));
     let refused = bench.send("files.list", &[]).unwrap_err();
-    assert_eq!(refused.status, 501);
+    assert_eq!(refused.status().code(), 501);
 }

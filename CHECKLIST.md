@@ -3,3 +3,5 @@
 These are the open items for this repo.
 
 - [ ] V1 (security design L5): the package creates one operating-system user per module service (for example a sysusers.d entry) and the service files run each module under its own user, so a module service cannot read another module's data folder; the starter starts the services under those users.
+- [x] 2026-12-15 Port to the 0.7.0 contracts and fs-lib-package-command 0.2.0.
+- [ ] Pin fs-lib-package-command from the registry once 0.2.0 is served (today a DEV-ONLY git rev).

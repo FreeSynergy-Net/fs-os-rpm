@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- 0.2.0 (breaking, pre-V1 working version, only lightly tested, may change): ported to the 0.7.0 contracts (registry crates) and fs-lib-package-command 0.2.0 (git rev dff944d6, DEV-ONLY until the library is served by the registry). No 0.6 compatibility layer. A failed `rpm` or `dnf` run is told as `failed` 502 with its detail (the contract drops the detail of every 500). rust-version 1.95. Base: origin main; the branch `unreviewed/requires-question` (9a772cd2) is not in main and not part of this port.
 - Contract: fs-kernel-interfaces c4c42e60 (v0.6.1), fs-lib-package-command cd1bf24b. Pins only, no code change.
 - Command `package.state` (library fs-lib-package-command e34f4393, contract fs-kernel-interfaces 6441b0b9, 0.6.1). A package counts as not installed only when `rpm` says so for exactly this name without reporting an error; every other unreadable answer is an error (before: exit code 1 or an answer about another name read as not installed).
 - Library fs-lib-package-command b8f4378e and contract fs-kernel-interfaces 14ae29a3 (0.6.0). Pins only, no code change here.
@@ -16,6 +17,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- 0.2.0 (bricht, Arbeitsstand vor V1, nur leicht getestet): auf die 0.7.0-Verträge und fs-lib-package-command 0.2.0 umgestellt, keine 0.6-Kompatibilitätsschicht. rust-version 1.95.
 - Vertrag: fs-kernel-interfaces c4c42e60 (v0.6.1), fs-lib-package-command cd1bf24b. Nur Pins, kein Code geaendert.
 - Befehl `package.state` (Bibliothek fs-lib-package-command e34f4393, Vertrag fs-kernel-interfaces 6441b0b9, 0.6.1). Nicht installiert ist ein Paket nur, wenn `rpm` das fuer genau diesen Namen sagt und keinen Fehler meldet; jede andere unlesbare Antwort ist ein Fehler (vorher: Rueckgabewert 1 oder eine Antwort zu einem anderen Namen galt als nicht installiert).
 - Bibliothek fs-lib-package-command b8f4378e und Vertrag fs-kernel-interfaces 14ae29a3 (0.6.0). Nur die Pins, hier kein Code geaendert.

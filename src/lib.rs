@@ -9,14 +9,20 @@
 #![allow(clippy::result_large_err)] // the refusal of the contract, returned as it is
 
 mod backend;
+mod capability;
 mod format;
+mod requires;
 mod rpm;
 
+pub use capability::{Capability, Expression, Provision, Relation, RequiredVersion, Requirement};
+pub use requires::Requirements;
 pub use rpm::Rpm;
 
 #[cfg(all(test, unix))]
 mod test_kit;
 #[cfg(all(test, unix))]
 mod tests;
+#[cfg(all(test, unix))]
+mod tests_requires;
 #[cfg(all(test, unix))]
 mod tests_state;

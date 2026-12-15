@@ -26,6 +26,10 @@ pub(crate) struct System {
     pub(crate) query: Option<(i32, String)>,
     /// Replaces the answer about a file.
     pub(crate) file: Option<(i32, String)>,
+    /// Replaces the answer to `rpm -qp --requires`.
+    pub(crate) requires: Option<(i32, String)>,
+    /// Capabilities some installed package provides.
+    pub(crate) provides: Vec<String>,
     /// The exit code of every `pkexec` run; anything but 0 changes nothing.
     pub(crate) root: i32,
     /// The next `pkexec` run fails and changes nothing.
@@ -75,6 +79,16 @@ fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
             system.installed.remove(last);
         }
         return ended(0, "");
+    }
+    if args.contains(&"--whatprovides") {
+        if system.provides.iter().any(|p| p == last) {
+            return ended(0, "tasks-1.0.0-1.fc45.x86_64\n");
+        }
+        return Ended::new(Some(1), &format!("no package provides {last}\n"), "");
+    }
+    if args.contains(&"--requires") {
+        let (code, out) = system.requires.clone().unwrap_or((0, String::new()));
+        return ended(code, &out);
     }
     if args[0] == "-qp" {
         let held = || fs::read_to_string(last).unwrap_or_default();

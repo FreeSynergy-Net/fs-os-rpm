@@ -74,8 +74,12 @@ impl RpmFormat {
         }
     }
 
-    fn ask(&self, args: &[&str]) -> Result<Ended, Refusal> {
+    pub(crate) fn ask(&self, args: &[&str]) -> Result<Ended, Refusal> {
         self.commander.run(RPM, args).map_err(|e| failed(&e.0))
+    }
+
+    pub(crate) fn dir(&self) -> &Path {
+        &self.dir
     }
 
     fn dnf(&self, args: &[&str]) -> Result<(), Refusal> {

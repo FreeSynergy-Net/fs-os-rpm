@@ -1,6 +1,8 @@
 //! Pattern: Test Double - the requires question and the provides question over a pretended `rpm`.
 use fs_interfaces::object::Keyed;
-use fs_kernel_signing::{Digest, Fingerprint, Staged, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    Digest, Fingerprint, Staged, Verified, Verifier, VerifyError, VerifyRequest,
+};
 
 use crate::test_kit::Bench;
 use crate::{Capability, Provision, Relation, Requirement, Requirements};

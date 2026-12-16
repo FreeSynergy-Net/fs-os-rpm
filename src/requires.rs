@@ -27,6 +27,25 @@ pub trait Requirements: Send + Sync {
     /// # Errors
     /// `failed` when the system cannot say; never read that as "missing".
     fn provided(&self, capability: &Capability) -> Result<Provision, Refusal>;
+
+    /// What the checked file provides (`name`, or `name = version`). Blocking, no root rights. An object that cannot
+    /// read it answers nothing, so no file of a set satisfies anything through it.
+    ///
+    /// # Errors
+    /// `failed` when the system cannot read the file or says something this object cannot read.
+    fn provides(&self, _staged: &Staged) -> Result<Vec<Requirement>, Refusal> {
+        Ok(Vec::new())
+    }
+
+    /// Every provide of the installed packages that provide `capability`, with its version. Asked only after
+    /// [`Requirements::provided`] answered `Provided`. An object that cannot tell answers nothing: then no version
+    /// is known.
+    ///
+    /// # Errors
+    /// `failed` when the system cannot say.
+    fn versions(&self, _capability: &Capability) -> Result<Vec<Requirement>, Refusal> {
+        Ok(Vec::new())
+    }
 }
 
 impl Requirements for Rpm {
@@ -37,12 +56,53 @@ impl Requirements for Rpm {
     fn provided(&self, capability: &Capability) -> Result<Provision, Refusal> {
         self.0.format().provision_of(capability)
     }
+
+    fn provides(&self, staged: &Staged) -> Result<Vec<Requirement>, Refusal> {
+        self.0.format().provides_of(staged)
+    }
+
+    fn versions(&self, capability: &Capability) -> Result<Vec<Requirement>, Refusal> {
+        self.0.format().versions_of(capability)
+    }
+}
+
+/// Every line as one dependency; one that cannot be read fails them all.
+fn parsed(out: &str, unreadable: &str) -> Result<Vec<Requirement>, Refusal> {
+    out.lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| Requirement::parse(l).ok_or_else(|| failed(unreadable)))
+        .collect()
 }
 
 impl RpmFormat {
     /// `rpm -qp --requires` of the staged bytes. They are measured again first: the proof names a hash, and these
     /// are the bytes of that hash.
     pub(crate) fn requirements_of(&self, staged: &Staged) -> Result<Vec<Requirement>, Refusal> {
+        self.lines_of(staged, "--requires", "unreadable-requires")
+    }
+
+    /// `rpm -qp --provides` of the staged bytes, measured again the same way.
+    pub(crate) fn provides_of(&self, staged: &Staged) -> Result<Vec<Requirement>, Refusal> {
+        self.lines_of(staged, "--provides", "unreadable-provides")
+    }
+
+    /// The provides of the installed packages that provide `capability`, one line each, as `rpm` writes a
+    /// dependency.
+    pub(crate) fn versions_of(&self, capability: &Capability) -> Result<Vec<Requirement>, Refusal> {
+        const LINE: &str = "[%{PROVIDENAME} %{PROVIDEFLAGS:depflags} %{PROVIDEVERSION}\\n]";
+        let ended = self.ask(&["-q", "--qf", LINE, "--whatprovides", capability.as_str()])?;
+        if ended.code != Some(0) {
+            return Err(failed(&format!("rpm: {}", ended.error_text())));
+        }
+        parsed(&ended.out, "unreadable-provides")
+    }
+
+    fn lines_of(
+        &self,
+        staged: &Staged,
+        question: &str,
+        unreadable: &str,
+    ) -> Result<Vec<Requirement>, Refusal> {
         if &Digest::of(staged.bytes()) != staged.verified().digest() {
             return Err(failed("bytes-not-the-verified-file"));
         }
@@ -52,16 +112,11 @@ impl RpmFormat {
             .path()
             .to_str()
             .ok_or_else(|| failed("path-not-utf8"))?;
-        let ended = self.ask(&["-qp", "--nomanifest", "--requires", path])?;
+        let ended = self.ask(&["-qp", "--nomanifest", question, path])?;
         if ended.code != Some(0) {
             return Err(failed(&format!("rpm: {}", ended.error_text())));
         }
-        ended
-            .out
-            .lines()
-            .filter(|l| !l.trim().is_empty())
-            .map(|l| Requirement::parse(l).ok_or_else(|| failed("unreadable-requires")))
-            .collect()
+        parsed(&ended.out, unreadable)
     }
 
     /// `rpm -q --whatprovides`: missing only when `rpm` says so in its own words and reports no error beside it.

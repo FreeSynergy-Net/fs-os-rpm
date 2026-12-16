@@ -16,7 +16,7 @@ use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 use fs_types::Utc;
 
-use crate::Rpm;
+use crate::{RepoId, Rpm};
 
 #[derive(Default)]
 pub(crate) struct System {
@@ -30,6 +30,10 @@ pub(crate) struct System {
     pub(crate) requires: Option<(i32, String)>,
     /// Capabilities some installed package provides.
     pub(crate) provides: Vec<String>,
+    /// The answer to `rpm -qp --provides`, and to the versions of an installed capability.
+    pub(crate) says: (String, String),
+    /// The answer to `dnf repolist --all`: exit code and output.
+    pub(crate) repos: (i32, String),
     /// The exit code of every `pkexec` run; anything but 0 changes nothing.
     pub(crate) root: i32,
     /// The next `pkexec` run fails and changes nothing.
@@ -80,6 +84,15 @@ fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
         }
         return ended(0, "");
     }
+    if program == "/usr/bin/dnf" && args[0] == "repolist" {
+        return ended(system.repos.0, &system.repos.1);
+    }
+    if args.contains(&"--provides") {
+        return ended(0, &system.says.0);
+    }
+    if args.contains(&"--whatprovides") && args.contains(&"--qf") {
+        return ended(0, &system.says.1);
+    }
     if args.contains(&"--whatprovides") {
         if system.provides.iter().any(|p| p == last) {
             return ended(0, "tasks-1.0.0-1.fc45.x86_64\n");
@@ -122,6 +135,27 @@ impl Bench {
             open: 8,
             seconds: 600,
         })
+    }
+
+    /// The same whose install runs are sealed, switching `off`.
+    pub(crate) fn sealed(off: &[&str]) -> Self {
+        let mut bench = Self::new();
+        let seen = Arc::clone(&bench.system);
+        let fake =
+            Fake::new(move |program, args| Ok(answer(&mut seen.lock().unwrap(), program, args)));
+        bench.object = Rpm::sealed_with_commander(
+            &bench.tmp.path().join("files"),
+            Arc::clone(&bench.shelf) as Arc<dyn Stage>,
+            off.iter().map(|id| RepoId::parse(id).unwrap()).collect(),
+            Box::new(fake.clone()),
+        )
+        .collecting(Bounds {
+            packages: 8,
+            open: 8,
+            seconds: 600,
+        });
+        bench.fake = fake;
+        bench
     }
 
     pub(crate) fn bounded(bounds: Bounds) -> Self {

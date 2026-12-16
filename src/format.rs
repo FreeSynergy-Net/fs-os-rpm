@@ -48,9 +48,32 @@ fn says_not_installed(ended: &Ended, name: &PackageName) -> bool {
         && !ended.error_text().contains("error:")
 }
 
+/// Pattern: Value Object - the id of a repository of `dnf`, as data of the composition root. Never empty, no white
+/// space, and it cannot be read as an option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoId(String);
+
+impl RepoId {
+    /// `None` for text that is no repository id.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        let fits = |c: char| c.is_ascii_alphanumeric() || "._:-".contains(c);
+        let usable = !text.is_empty() && !text.starts_with('-') && text.chars().all(fits);
+        usable.then(|| Self(text.to_owned()))
+    }
+
+    /// The id.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// How `rpm` and `dnf` are spoken to.
 pub(crate) struct RpmFormat {
     dir: PathBuf,
+    /// `Some`: every install run is sealed - no weak dependencies, and these repositories are off for it.
+    sealed: Option<Vec<RepoId>>,
     commander: Box<dyn Commander>,
 }
 
@@ -66,8 +89,47 @@ impl RpmFormat {
     pub(crate) fn new(dir: &Path, commander: Box<dyn Commander>) -> Self {
         Self {
             dir: dir.to_owned(),
+            sealed: None,
             commander,
         }
+    }
+
+    pub(crate) fn sealed(mut self, repos: Vec<RepoId>) -> Self {
+        self.sealed = Some(repos);
+        self
+    }
+
+    /// The options of a sealed run. `dnf` refuses to switch off a repository it does not know, so it is asked (as the
+    /// person) which ones it has; when it cannot be asked, nothing is installed.
+    fn seal(&self) -> Result<Vec<String>, Refusal> {
+        let Some(repos) = &self.sealed else {
+            return Ok(Vec::new());
+        };
+        let mut options = vec!["--setopt=install_weak_deps=False".to_owned()];
+        if repos.is_empty() {
+            return Ok(options);
+        }
+        let ended = self
+            .commander
+            .run(DNF, &["repolist", "--all"])
+            .map_err(|e| failed(&e.0))?;
+        if ended.code != Some(0) {
+            return Err(failed(&format!(
+                "repositories-unknown: {}",
+                ended.error_text()
+            )));
+        }
+        let known = |id: &RepoId| {
+            let mut lines = ended.out.lines();
+            lines.any(|l| l.split_whitespace().next() == Some(id.as_str()))
+        };
+        options.extend(
+            repos
+                .iter()
+                .filter(|id| known(id))
+                .map(|id| format!("--disablerepo={}", id.as_str())),
+        );
+        Ok(options)
     }
 
     pub(crate) fn ask(&self, args: &[&str]) -> Result<Ended, Refusal> {
@@ -85,7 +147,9 @@ impl RpmFormat {
 
     /// ONE run of `dnf` for all `files`: one transaction of the system, one confirmation.
     fn install_files(&self, files: &[&str]) -> Result<(), Refusal> {
+        let seal = self.seal()?;
         let mut args = vec!["install", "-y", "--setopt=metadata_expire=never"];
+        args.extend(seal.iter().map(String::as_str));
         args.extend_from_slice(files);
         self.dnf(&args)
     }

@@ -6,6 +6,7 @@ use fs_interfaces::object::{Host, Keyed, OsBackend};
 use fs_kernel_catalogs::software::Version;
 use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
+use crate::RepoId;
 use crate::test_kit::{Bench, name};
 
 #[test]
@@ -191,4 +192,76 @@ fn it_fits_a_linux_with_dnf_and_serves_six_commands() {
     assert!(!bench.object.serves("files.list"));
     let refused = bench.send("files.list", &[]).unwrap_err();
     assert_eq!(refused.status().code(), 501);
+}
+
+/// The root run of a sealed object after noting and committing two files.
+fn sealed_run(off: &[&str], repos: (i32, &str)) -> (Bench, Result<String, String>) {
+    let bench = Bench::sealed(off);
+    let answer = (repos.0, repos.1.to_owned());
+    bench.set(|s| s.repos = answer);
+    let me = Connection::new();
+    for name in ["tasks", "notes"] {
+        let file = format!("{name}|1.0.0");
+        let digest = bench.shelf.put(file.as_bytes()).verified().digest().clone();
+        let args = [
+            ("version", "1.0.0"),
+            ("digest", digest.as_str()),
+            ("transaction", "t"),
+        ];
+        bench.send_on(&me, name, "package.install", &args).unwrap();
+    }
+    let ended = bench
+        .send_on(&me, "t", "package.commit", &[])
+        .map(|a| a.text)
+        .map_err(|r| r.detail().to_owned());
+    (bench, ended)
+}
+
+const REPOS: &str = "repo id   repo name    status\nfedora    Fedora 45    enabled\nchannel   Our channel  enabled\n";
+
+#[test]
+fn a_sealed_run_takes_no_weak_dependencies_and_not_the_named_repository() {
+    let (bench, ended) = sealed_run(&["channel", "absent"], (0, REPOS));
+    assert!(ended.is_ok(), "{ended:?}");
+    let runs = bench.as_root();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(
+        runs[0].args[..6],
+        [
+            "/usr/bin/dnf",
+            "install",
+            "-y",
+            "--setopt=metadata_expire=never",
+            "--setopt=install_weak_deps=False",
+            "--disablerepo=channel",
+        ]
+    );
+    // a repository the system does not have is not named: dnf would refuse the whole run
+    assert_eq!(runs[0].args.len(), 6 + 2);
+}
+
+#[test]
+fn a_system_without_the_repository_still_takes_no_weak_dependencies() {
+    let (bench, ended) = sealed_run(
+        &["channel"],
+        (0, "repo id repo name status\nfedora F enabled\n"),
+    );
+    assert!(ended.is_ok(), "{ended:?}");
+    let args = &bench.as_root()[0].args;
+    assert!(args.iter().any(|a| a == "--setopt=install_weak_deps=False"));
+    assert!(!args.iter().any(|a| a.starts_with("--disablerepo")));
+}
+
+#[test]
+fn repositories_that_cannot_be_asked_install_nothing() {
+    let (bench, ended) = sealed_run(&["channel"], (1, ""));
+    assert!(ended.is_err());
+    assert!(bench.as_root().is_empty() && bench.clean());
+}
+
+#[test]
+fn a_repository_id_is_never_an_option() {
+    for bad in ["", "-y", "a b", "x=1", "a*"] {
+        assert_eq!(RepoId::parse(bad), None, "{bad}");
+    }
 }

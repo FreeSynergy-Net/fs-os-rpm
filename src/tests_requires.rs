@@ -112,3 +112,27 @@ fn provided_is_missing_only_in_the_words_of_rpm() {
         Provision::Missing
     );
 }
+
+#[test]
+fn what_a_checked_file_provides_and_what_is_installed_provides_is_read_with_its_version() {
+    let bench = Bench::new();
+    bench.set(|s| {
+        s.says = (
+            "freesynergy-form-source = 2\ntasks = 1.0.0-1\n".into(),
+            "freesynergy-form-source = 2\nfs-starter  \n".into(),
+        );
+        s.provides = vec!["freesynergy-form-source".into()];
+    });
+    let file = bench.object.provides(&staged(&bench)).unwrap();
+    assert_eq!(file[0], plain("freesynergy-form-source = 2"));
+    assert_eq!(file.len(), 2);
+    let there = bench
+        .object
+        .versions(&cap("freesynergy-form-source"))
+        .unwrap();
+    assert_eq!(
+        there,
+        [plain("freesynergy-form-source = 2"), plain("fs-starter")]
+    );
+    assert!(bench.as_root().is_empty() && bench.clean());
+}

@@ -8,7 +8,7 @@ use fs_kernel_signing::Stage;
 use fs_lib_package_command::{Bounds, Native, State, SystemFormat};
 use fs_lib_system_program::{Commander, SystemCommander};
 
-use crate::format::RpmFormat;
+use crate::format::{RepoId, RpmFormat};
 
 /// The `rpm` object of this system.
 ///
@@ -25,6 +25,27 @@ impl Rpm {
     #[must_use]
     pub fn new(dir: &Path, stage: Arc<dyn Stage>) -> Self {
         Self::with_commander(dir, stage, Box::new(SystemCommander))
+    }
+
+    /// The object of this system whose install runs are sealed: `dnf` takes no weak dependencies, and the
+    /// repositories of `off` (those of them this system has) are switched off for that one run. What the files need
+    /// must then be among the files, installed already, or in another repository; else `dnf` fails and nothing
+    /// changes.
+    #[must_use]
+    pub fn sealed(dir: &Path, stage: Arc<dyn Stage>, off: Vec<RepoId>) -> Self {
+        let format = RpmFormat::new(dir, Box::new(SystemCommander)).sealed(off);
+        Self(Native::new(format, stage))
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn sealed_with_commander(
+        dir: &Path,
+        stage: Arc<dyn Stage>,
+        off: Vec<RepoId>,
+        commander: Box<dyn Commander>,
+    ) -> Self {
+        let format = RpmFormat::new(dir, commander).sealed(off);
+        Self(Native::new(format, stage))
     }
 
     /// The same object taking transactions within `bounds`, the numbers of its profile. Without this it takes none.

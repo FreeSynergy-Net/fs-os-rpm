@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- `Rpm::sealed(dir, stage, repos)`: install runs take no weak dependencies (`install_weak_deps=False`) and switch off the named repositories for that one run (those of them `dnf repolist --all` names; `dnf` refuses an unknown one). `RepoId` is the checked id. `Rpm::new` is unchanged.
+- `Requirements::provides` (`rpm -qp --provides` of the checked bytes) and `Requirements::versions` (the versions of what installed packages provide), both with a default that answers nothing.
 - Contract: fs-kernel-interfaces c4c42e60 (v0.6.1), fs-lib-package-command cd1bf24b. Pins only, no code change.
 - Command `package.state` (library fs-lib-package-command e34f4393, contract fs-kernel-interfaces 6441b0b9, 0.6.1). A package counts as not installed only when `rpm` says so for exactly this name without reporting an error; every other unreadable answer is an error (before: exit code 1 or an answer about another name read as not installed).
 - Library fs-lib-package-command b8f4378e and contract fs-kernel-interfaces 14ae29a3 (0.6.0). Pins only, no code change here.

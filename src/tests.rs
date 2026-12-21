@@ -6,7 +6,9 @@ use fs_interfaces::object::{Host, Keyed, OsBackend};
 use fs_kernel_catalogs::software::Version;
 use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
+use crate::Fingerprint;
 use crate::RepoId;
+use crate::format::KEY_GUARDS;
 use crate::test_kit::{Bench, name};
 
 #[test]
@@ -56,7 +58,8 @@ fn the_files_of_a_transaction_are_one_run_as_root() {
             "--setopt=metadata_expire=never"
         ]
     );
-    assert_eq!(runs[0].args.len(), 4 + 2);
+    assert_eq!(runs[0].args[4..7], KEY_GUARDS);
+    assert_eq!(runs[0].args.len(), 7 + 2);
     assert!(bench.clean());
 }
 
@@ -92,10 +95,11 @@ fn the_file_is_asked_and_handed_to_dnf_through_pkexec_and_removed_afterwards() {
             "--setopt=metadata_expire=never"
         ]
     );
-    assert_eq!(run.args.len(), 5);
-    let file = Path::new(&run.args[4]);
+    assert_eq!(run.args[4..7], KEY_GUARDS);
+    assert_eq!(run.args.len(), 8);
+    let file = Path::new(&run.args[7]);
     assert!(file.is_absolute() && file.extension() == Some("rpm".as_ref()));
-    assert_eq!(asked.args[4], run.args[4]);
+    assert_eq!(asked.args[4], run.args[7]);
     assert_eq!(run.file.as_deref(), Some(&b"tasks|1.0.0"[..]));
     assert!(bench.clean());
 }
@@ -226,18 +230,21 @@ fn a_sealed_run_takes_no_weak_dependencies_and_not_the_named_repository() {
     let runs = bench.as_root();
     assert_eq!(runs.len(), 1);
     assert_eq!(
-        runs[0].args[..6],
+        runs[0].args[..4],
         [
             "/usr/bin/dnf",
             "install",
             "-y",
-            "--setopt=metadata_expire=never",
-            "--setopt=install_weak_deps=False",
-            "--disablerepo=channel",
+            "--setopt=metadata_expire=never"
         ]
     );
+    assert_eq!(runs[0].args[4..7], KEY_GUARDS);
+    assert_eq!(
+        runs[0].args[7..9],
+        ["--setopt=install_weak_deps=False", "--disablerepo=channel"]
+    );
     // a repository the system does not have is not named: dnf would refuse the whole run
-    assert_eq!(runs[0].args.len(), 6 + 2);
+    assert_eq!(runs[0].args.len(), 9 + 2);
 }
 
 #[test]
@@ -264,4 +271,68 @@ fn a_repository_id_is_never_an_option() {
     for bad in ["", "-y", "a b", "x=1", "a*"] {
         assert_eq!(RepoId::parse(bad), None, "{bad}");
     }
+}
+
+const PIN: &str = "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342";
+
+/// A sealed run of two files on a system whose rpm db says `keys`, trusting `PIN`.
+fn trusting_run(keys: &str) -> (Bench, Result<String, String>) {
+    let bench = Bench::sealed_trusting(&["channel"], PIN);
+    let list = keys.to_owned();
+    bench.set(|s| s.keys = list);
+    bench.set(|s| s.repos = (0, REPOS.to_owned()));
+    let me = Connection::new();
+    let file = "tasks|1.0.0";
+    let digest = bench.shelf.put(file.as_bytes()).verified().digest().clone();
+    let args = [
+        ("version", "1.0.0"),
+        ("digest", digest.as_str()),
+        ("transaction", "t"),
+    ];
+    bench
+        .send_on(&me, "tasks", "package.install", &args)
+        .unwrap();
+    let ended = bench
+        .send_on(&me, "t", "package.commit", &[])
+        .map(|a| a.text)
+        .map_err(|r| r.detail().to_owned());
+    (bench, ended)
+}
+
+#[test]
+fn a_fresh_rpm_db_without_the_pinned_key_refuses_and_runs_nothing() {
+    let (bench, ended) = trusting_run(
+        "4f50a6114cd5c6976a7f1179655a4b02f577861e Fedora (45) <fedora-45-primary@fedoraproject.org> public key\n",
+    );
+    assert!(ended.is_err(), "{ended:?}");
+    assert!(ended.unwrap_err().contains("key-missing"));
+    // no root run at all: a run never imports a key
+    assert!(bench.as_root().is_empty() && bench.clean());
+}
+
+#[test]
+fn the_pinned_key_in_the_rpm_db_lets_the_run_go() {
+    let (bench, ended) = trusting_run(
+        "4f50a6114cd5c6976a7f1179655a4b02f577861e Fedora (45)\n16a4a3ee563aef51fcf0c55ded7b57c4a1904342 FreeSynergy Release <support@freesynergy.net> public key\n",
+    );
+    assert!(ended.is_ok(), "{ended:?}");
+    assert_eq!(bench.as_root().len(), 1);
+}
+
+#[test]
+fn a_run_never_names_a_key_for_dnf_to_import() {
+    let (bench, ended) = trusting_run(&format!("{} FreeSynergy\n", PIN.to_lowercase()));
+    assert!(ended.is_ok(), "{ended:?}");
+    let args = &bench.as_root()[0].args;
+    assert!(args.iter().any(|a| a == "--setopt=*.gpgkey="));
+    assert!(args.iter().any(|a| a == "--setopt=*.gpgcheck=1"));
+    assert!(args.iter().any(|a| a == "--setopt=localpkg_gpgcheck=1"));
+}
+
+#[test]
+fn a_pin_must_be_forty_hex_digits() {
+    assert!(Fingerprint::parse(PIN).is_some());
+    assert!(Fingerprint::parse("16A4 A3EE 563A EF51 FCF0 C55D ED7B 57C4 A190 4342").is_some());
+    assert!(Fingerprint::parse("16A4A3EE").is_none());
+    assert!(Fingerprint::parse(&PIN.replace('1', "z")).is_none());
 }

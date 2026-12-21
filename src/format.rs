@@ -11,6 +11,17 @@ use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const RPM: &str = "/usr/bin/rpm";
 const DNF: &str = "/usr/bin/dnf";
+const RPMKEYS: &str = "/usr/bin/rpmkeys";
+
+/// What makes `-y` unable to import a key (measured 2026-12-21, dnf5 5.4.10, root, packages signed by a key unknown to the rpm
+/// db): with the default `-y` imports the key a repository names in `gpgkey` and installs; with an empty `gpgkey` list for every
+/// repository the run fails with "Signature verification failed" and the key list stays as it was. `-y` then only confirms the
+/// transaction. Every package, a local file and every dependency, must verify against a key the rpm db already trusts.
+pub(crate) const KEY_GUARDS: [&str; 3] = [
+    "--setopt=*.gpgkey=",
+    "--setopt=*.gpgcheck=1",
+    "--setopt=localpkg_gpgcheck=1",
+];
 /// Name and version, one package per line; asked of the system and of a file in the same words.
 const NAME_AND_VERSION: &str = "%{NAME}|%{VERSION}\\n";
 
@@ -69,11 +80,34 @@ impl RepoId {
     }
 }
 
+/// Pattern: Value Object - the fingerprint of an OpenPGP key (40 hex digits, any case or spaces between groups), the pin of the
+/// key the rpm db must already trust before a sealed run. As data of the composition root; never a setting of a person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fingerprint(String);
+
+impl Fingerprint {
+    /// The fingerprint written in `text`, `None` when it is not 40 hex digits (spaces are ignored).
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        let digits: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        let usable = digits.len() == 40 && digits.chars().all(|c| c.is_ascii_hexdigit());
+        usable.then(|| Self(digits.to_ascii_lowercase()))
+    }
+
+    /// The 40 lower-case hex digits.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// How `rpm` and `dnf` are spoken to.
 pub(crate) struct RpmFormat {
     dir: PathBuf,
     /// `Some`: every install run is sealed - no weak dependencies, and these repositories are off for it.
     sealed: Option<Vec<RepoId>>,
+    /// `Some`: a sealed run starts only when the rpm db already trusts this key (it is never imported by a run).
+    trusted: Option<Fingerprint>,
     commander: Box<dyn Commander>,
 }
 
@@ -90,6 +124,7 @@ impl RpmFormat {
         Self {
             dir: dir.to_owned(),
             sealed: None,
+            trusted: None,
             commander,
         }
     }
@@ -97,6 +132,33 @@ impl RpmFormat {
     pub(crate) fn sealed(mut self, repos: Vec<RepoId>) -> Self {
         self.sealed = Some(repos);
         self
+    }
+
+    pub(crate) fn trusting(mut self, key: Fingerprint) -> Self {
+        self.trusted = Some(key);
+        self
+    }
+
+    /// `key-missing`: the key of the pin is not in the rpm db. Asked as the person (`rpmkeys --list`, no root); a run
+    /// never imports a key, the person does it in one visible step. A db that cannot be asked also refuses.
+    fn key_present(&self) -> Result<(), Refusal> {
+        let Some(key) = &self.trusted else {
+            return Ok(());
+        };
+        let ended = self
+            .commander
+            .run(RPMKEYS, &["--list"])
+            .map_err(|e| failed(&e.0))?;
+        let listed = ended.code == Some(0)
+            && ended
+                .out
+                .lines()
+                .any(|l| l.split_whitespace().next() == Some(key.as_str()));
+        if listed {
+            Ok(())
+        } else {
+            Err(failed("key-missing"))
+        }
     }
 
     /// The options of a sealed run. `dnf` refuses to switch off a repository it does not know, so it is asked (as the
@@ -147,8 +209,10 @@ impl RpmFormat {
 
     /// ONE run of `dnf` for all `files`: one transaction of the system, one confirmation.
     fn install_files(&self, files: &[&str]) -> Result<(), Refusal> {
+        self.key_present()?;
         let seal = self.seal()?;
         let mut args = vec!["install", "-y", "--setopt=metadata_expire=never"];
+        args.extend_from_slice(&KEY_GUARDS);
         args.extend(seal.iter().map(String::as_str));
         args.extend_from_slice(files);
         self.dnf(&args)

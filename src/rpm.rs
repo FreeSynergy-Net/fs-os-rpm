@@ -8,7 +8,7 @@ use fs_kernel_signing::Stage;
 use fs_lib_package_command::{Bounds, Native, State, SystemFormat};
 use fs_lib_system_program::{Commander, SystemCommander};
 
-use crate::format::{RepoId, RpmFormat};
+use crate::format::{Fingerprint, RepoId, RpmFormat};
 
 /// The `rpm` object of this system.
 ///
@@ -37,14 +37,33 @@ impl Rpm {
         Self(Native::new(format, stage))
     }
 
+    /// [`Rpm::sealed`] that also starts a run only while the rpm db already trusts `key` (`key-missing` otherwise). No run ever
+    /// imports a key: with an empty `gpgkey` list for every repository `-y` only confirms the transaction.
+    #[must_use]
+    pub fn sealed_trusting(
+        dir: &Path,
+        stage: Arc<dyn Stage>,
+        off: Vec<RepoId>,
+        key: Fingerprint,
+    ) -> Self {
+        let format = RpmFormat::new(dir, Box::new(SystemCommander))
+            .sealed(off)
+            .trusting(key);
+        Self(Native::new(format, stage))
+    }
+
     #[cfg(all(test, unix))]
     pub(crate) fn sealed_with_commander(
         dir: &Path,
         stage: Arc<dyn Stage>,
         off: Vec<RepoId>,
+        key: Option<Fingerprint>,
         commander: Box<dyn Commander>,
     ) -> Self {
-        let format = RpmFormat::new(dir, commander).sealed(off);
+        let mut format = RpmFormat::new(dir, commander).sealed(off);
+        if let Some(key) = key {
+            format = format.trusting(key);
+        }
         Self(Native::new(format, stage))
     }
 

@@ -15,7 +15,7 @@ mod requires;
 mod rpm;
 
 pub use capability::{Capability, Expression, Provision, Relation, RequiredVersion, Requirement};
-pub use format::RepoId;
+pub use format::{Fingerprint, RepoId};
 pub use requires::Requirements;
 pub use rpm::Rpm;
 

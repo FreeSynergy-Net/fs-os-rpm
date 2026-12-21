@@ -16,7 +16,7 @@ use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 use fs_types::Utc;
 
-use crate::{RepoId, Rpm};
+use crate::{Fingerprint, RepoId, Rpm};
 
 #[derive(Default)]
 pub(crate) struct System {
@@ -34,6 +34,8 @@ pub(crate) struct System {
     pub(crate) says: (String, String),
     /// The answer to `dnf repolist --all`: exit code and output.
     pub(crate) repos: (i32, String),
+    /// The answer to `rpmkeys --list`: the keys the rpm db trusts, one per line (fingerprint, then the name).
+    pub(crate) keys: String,
     /// The exit code of every `pkexec` run; anything but 0 changes nothing.
     pub(crate) root: i32,
     /// The next `pkexec` run fails and changes nothing.
@@ -83,6 +85,9 @@ fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
             system.installed.remove(last);
         }
         return ended(0, "");
+    }
+    if program == "/usr/bin/rpmkeys" && args == ["--list"] {
+        return ended(0, &system.keys);
     }
     if program == "/usr/bin/dnf" && args[0] == "repolist" {
         return ended(system.repos.0, &system.repos.1);
@@ -137,8 +142,17 @@ impl Bench {
         })
     }
 
+    /// The same whose install runs are sealed, switching `off`, and which start only while the rpm db trusts `key`.
+    pub(crate) fn sealed_trusting(off: &[&str], key: &str) -> Self {
+        Self::sealed_with(off, Some(Fingerprint::parse(key).unwrap()))
+    }
+
     /// The same whose install runs are sealed, switching `off`.
     pub(crate) fn sealed(off: &[&str]) -> Self {
+        Self::sealed_with(off, None)
+    }
+
+    fn sealed_with(off: &[&str], key: Option<Fingerprint>) -> Self {
         let mut bench = Self::new();
         let seen = Arc::clone(&bench.system);
         let fake =
@@ -147,6 +161,7 @@ impl Bench {
             &bench.tmp.path().join("files"),
             Arc::clone(&bench.shelf) as Arc<dyn Stage>,
             off.iter().map(|id| RepoId::parse(id).unwrap()).collect(),
+            key,
             Box::new(fake.clone()),
         )
         .collecting(Bounds {

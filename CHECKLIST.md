@@ -25,3 +25,5 @@ These are the open items for this repo.
 - [ ] 21.12. (Advisor 2) once the module passes the pin through `Rpm::sealed_trusting`, retire the non-trusting `Rpm::sealed` or make it test-only, so no install path skips the key check
 - [ ] 21.12. (Advisor 2) an rpm that prints another `rpmkeys --list` shape (rpm 4: `gpg-pubkey-<id>`) gives `key-missing`: safe (fails closed); read that shape too if such a system is ever supported
 - [ ] 21.12. `package.running`: a program started by an interpreter (exe = the interpreter, first word of the command line = the interpreter) is not matched; fine for our Rust programs; write the rule down for packages that ship scripts
+- [ ] 21.12. (Advisor 1) an empty `cmdline` is skipped as a kernel thread, but a zombie or a process that cleared its argv has one too: tell kernel threads apart by the PF_KTHREAD flag in /proc/<pid>/stat (readable for all) and count every other empty one as blind
+- [ ] 21.12. (Advisor 2) another user's process whose argv[0] differs from the file name (`exec -a`, a wrapper) gives a false `no` in `package.running` (only the exe link, not readable for other users, would catch it): a known limit

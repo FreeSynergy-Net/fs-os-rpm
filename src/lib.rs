@@ -12,6 +12,7 @@ mod backend;
 mod capability;
 mod fingerprint;
 mod format;
+mod launchable;
 mod processes;
 mod repo;
 mod requires;
@@ -31,6 +32,8 @@ mod test_kit_sealed;
 mod tests;
 #[cfg(all(test, unix))]
 mod tests_key;
+#[cfg(all(test, unix))]
+mod tests_launchable;
 #[cfg(all(test, unix))]
 mod tests_requires;
 #[cfg(all(test, unix))]

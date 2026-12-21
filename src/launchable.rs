@@ -1,0 +1,34 @@
+//! Pattern: Specification - the program a package ships to be started: the file `<bin dir>/<package name>` among the package's own files, and
+//! only when it is safe to start as the person: a REGULAR file (not a link), owned by the owner the system trusts (root), executable, and
+//! writable by nobody but its owner.
+
+use std::fs;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+
+use fs_kernel_catalogs::software::PackageName;
+use fs_lib_package_command::Launch;
+
+/// Is `path` safe to start as another user than its owner: regular, executable, `owner` owns it, and neither group nor others write it.
+fn safe(path: &Path, owner: u32) -> bool {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    let mode = meta.mode();
+    meta.is_file() && meta.uid() == owner && mode & 0o111 != 0 && mode & 0o022 == 0
+}
+
+/// The launch of package `name` among `files` (the output of `rpm -ql`), `None` when there is no file of that name in one of the `bin`
+/// folders or the file is not safe. `owner` is the user that must own it (root, 0; a test names its own).
+#[must_use]
+pub(crate) fn find(
+    name: &PackageName,
+    files: &[PathBuf],
+    bin: &[&Path],
+    owner: u32,
+) -> Option<Launch> {
+    bin.iter()
+        .map(|dir| dir.join(name.as_str()))
+        .find(|wanted| files.contains(wanted) && safe(wanted, owner))
+        .and_then(|path| Launch::of(&path))
+}

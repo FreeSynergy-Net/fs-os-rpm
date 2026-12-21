@@ -259,7 +259,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=ca3ffe0762cfed36d71295b573a9aad1d70a42ab#ca3ffe0762cfed36d71295b573a9aad1d70a42ab"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=3dfe120dbd0838c93afd6ea07eb7ba5deb69d236#3dfe120dbd0838c93afd6ea07eb7ba5deb69d236"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",

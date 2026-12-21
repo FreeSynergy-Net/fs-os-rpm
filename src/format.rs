@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
-use fs_lib_package_command::{Prepared, Running, State, SystemFormat, Together, failed};
+use fs_lib_package_command::{Launch, Prepared, Running, State, SystemFormat, Together, failed};
 
-use crate::processes;
+use crate::{launchable, processes};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const RPM: &str = "/usr/bin/rpm";
@@ -181,6 +181,13 @@ impl RpmFormat {
         self.dnf(&args)
     }
 
+    /// The files of the package (`rpm -ql`, as the person).
+    fn files_of(&self, name: &PackageName) -> Result<Vec<PathBuf>, Refusal> {
+        let ended = self.ask(&["-ql", name.as_str()])?;
+        succeeded("rpm", &ended)?;
+        Ok(ended.out.lines().map(PathBuf::from).collect())
+    }
+
     pub(crate) fn owner_of(&self, path: &Path) -> Option<String> {
         let path = std::path::absolute(path).ok()?;
         let args = [
@@ -232,12 +239,13 @@ impl SystemFormat for RpmFormat {
         Some(self)
     }
 
-    /// The files of the package (`rpm -ql`, as the person) against the executables of the processes: only a clear answer is yes or no.
     fn running(&self, name: &PackageName) -> Result<Running, Refusal> {
-        let ended = self.ask(&["-ql", name.as_str()])?;
-        succeeded("rpm", &ended)?;
-        let files: Vec<PathBuf> = ended.out.lines().map(PathBuf::from).collect();
-        Ok(processes::running(&files, &self.proc))
+        Ok(processes::running(&self.files_of(name)?, &self.proc))
+    }
+
+    fn launchable(&self, name: &PackageName) -> Result<Option<Launch>, Refusal> {
+        let bin = [Path::new("/usr/bin")];
+        Ok(launchable::find(name, &self.files_of(name)?, &bin, 0))
     }
 
     fn remove(&self, name: &PackageName) -> Result<(), Refusal> {

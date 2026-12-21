@@ -7,3 +7,17 @@ These are the open items for this repo.
 - [ ] Pin fs-lib-package-command from the registry once 0.2.0 is served (today a DEV-ONLY git rev).
 - [x] 2026-12-15 The requires question (`Requirements`: `rpm -qp --requires` as the person on checked bytes, `rpm -q --whatprovides`); the refusal 'needs <name>' is in fs-module-packages.
 - [ ] Land branch `unreviewed/sealed-on-main` (the sealed install run and `provides`/`versions` from 9a772cd2+d216282c, tag `keep/packages-0.3.0`) onto main; fs-module-packages pins that commit until then.
+- [ ] 21.12. Distribution family list in the backend object · grows with each new dnf distribution; low priority
+- [ ] 21.12. dnf does not check the signature of a local rpm file · known card; the object installs a local file without its own signature check
+- [ ] 21.12. Failed question status code decision · A failed requires question answers status 502 with its detail (was 500, which lost the detail); a new test checks it (decision needed)
+- [ ] 21.12. Full security review at the first privilege or process implementor · The review waits for the first family that implements the privilege part
+- [ ] 21.12. Helper code duplicated between rpm and deb objects · commander, private file and backend code exist twice; a shared helper library is built on the libs branch (started)
+- [ ] 21.12. Installer port rows for the Windows ladder · four installer port rows (signing, package command, os-rpm, appstream) and a rule that no reader release comes before signing is live
+- [ ] 21.12. Move rpm, deb and targz repos into the new family repos · one rename-wave card; old repos archived with a replaced-by note in their readme
+- [ ] 21.12. No tag while git-revision dependencies remain · the package-command and os-rpm crates must not be tagged while git-revision dependencies remain
+- [ ] 21.12. Privilege part asks every time through the system elevation program · No caching, never silent; linux via polkit or pkexec, windows via UAC; macOS later
+- [ ] 21.12. Removal must not autoremove · Removal with dnf remove also deletes unneeded packages; use no-autoremove, show the full set first, refuse when a package of ours outside the request is in it; removal stays off until then
+- [ ] 21.12. Requires question asked as the person, without root · rpm requires read is a format object of the rpm backend and runs before the root prompt
+- [ ] 21.12. Restore without version on an absent package now refused · previously answered ok; the strict rule now answers not-restored; the reviewer decides (decision needed)
+- [ ] 21.12. Test kit file over 200 lines · The rpm test-kit file is 251 to 265 lines, over the soft limit
+- [ ] 21.12. Version comparison uses only the upstream part · release and revision of rpm and deb are ignored in the comparison

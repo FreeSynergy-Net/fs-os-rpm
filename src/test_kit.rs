@@ -34,6 +34,8 @@ pub(crate) struct System {
     pub(crate) says: (String, String),
     /// The answer to `dnf repolist --all`: exit code and output.
     pub(crate) repos: (i32, String),
+    /// The answer to `rpm -ql`: exit code and the files of the package, one per line.
+    pub(crate) listing: (i32, String),
     /// The answer to `rpmkeys --list`: the keys the rpm db trusts, one per line (fingerprint, then the name).
     pub(crate) keys: String,
     /// The exit code of every `pkexec` run; anything but 0 changes nothing.
@@ -85,6 +87,9 @@ pub(crate) fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended
             system.installed.remove(last);
         }
         return ended(0, "");
+    }
+    if args.first() == Some(&"-ql") {
+        return ended(system.listing.0, &system.listing.1);
     }
     if program == "/usr/bin/rpmkeys" && args == ["--list"] {
         return ended(0, &system.keys);

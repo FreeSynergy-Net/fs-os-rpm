@@ -2,27 +2,22 @@
 //! reading what they answer.
 
 use crate::Fingerprint;
+use crate::RepoId;
+use crate::fingerprint::KEY_GUARDS;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
-use fs_lib_package_command::{Prepared, State, SystemFormat, Together, failed};
+use fs_lib_package_command::{Prepared, Running, State, SystemFormat, Together, failed};
+
+use crate::processes;
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const RPM: &str = "/usr/bin/rpm";
 const DNF: &str = "/usr/bin/dnf";
 const RPMKEYS: &str = "/usr/bin/rpmkeys";
 
-/// What makes `-y` unable to import a key (measured 2026-12-21, dnf5 5.4.10, root, packages signed by a key unknown to the rpm
-/// db): with the default `-y` imports the key a repository names in `gpgkey` and installs; with an empty `gpgkey` list for every
-/// repository the run fails with "Signature verification failed" and the key list stays as it was. `-y` then only confirms the
-/// transaction. Every package, a local file and every dependency, must verify against a key the rpm db already trusts.
-pub(crate) const KEY_GUARDS: [&str; 3] = [
-    "--setopt=*.gpgkey=",
-    "--setopt=*.gpgcheck=1",
-    "--setopt=localpkg_gpgcheck=1",
-];
 /// Name and version, one package per line; asked of the system and of a file in the same words.
 const NAME_AND_VERSION: &str = "%{NAME}|%{VERSION}\\n";
 
@@ -60,27 +55,6 @@ fn says_not_installed(ended: &Ended, name: &PackageName) -> bool {
         && !ended.error_text().contains("error:")
 }
 
-/// Pattern: Value Object - the id of a repository of `dnf`, as data of the composition root. Never empty, no white
-/// space, and it cannot be read as an option.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RepoId(String);
-
-impl RepoId {
-    /// `None` for text that is no repository id.
-    #[must_use]
-    pub fn parse(text: &str) -> Option<Self> {
-        let fits = |c: char| c.is_ascii_alphanumeric() || "._:-".contains(c);
-        let usable = !text.is_empty() && !text.starts_with('-') && text.chars().all(fits);
-        usable.then(|| Self(text.to_owned()))
-    }
-
-    /// The id.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
 /// How `rpm` and `dnf` are spoken to.
 pub(crate) struct RpmFormat {
     dir: PathBuf,
@@ -88,6 +62,8 @@ pub(crate) struct RpmFormat {
     sealed: Option<Vec<RepoId>>,
     /// `Some`: a sealed run starts only when the rpm db already trusts this key (it is never imported by a run).
     trusted: Option<Fingerprint>,
+    /// Where the processes are listed (`/proc`); a test gives its own folder.
+    proc: PathBuf,
     commander: Box<dyn Commander>,
 }
 
@@ -105,12 +81,19 @@ impl RpmFormat {
             dir: dir.to_owned(),
             sealed: None,
             trusted: None,
+            proc: PathBuf::from("/proc"),
             commander,
         }
     }
 
     pub(crate) fn sealed(mut self, repos: Vec<RepoId>) -> Self {
         self.sealed = Some(repos);
+        self
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn looking_at(mut self, proc: &Path) -> Self {
+        proc.clone_into(&mut self.proc);
         self
     }
 
@@ -247,6 +230,14 @@ impl SystemFormat for RpmFormat {
 
     fn together(&self) -> Option<&dyn Together> {
         Some(self)
+    }
+
+    /// The files of the package (`rpm -ql`, as the person) against the executables of the processes: only a clear answer is yes or no.
+    fn running(&self, name: &PackageName) -> Result<Running, Refusal> {
+        let ended = self.ask(&["-ql", name.as_str()])?;
+        succeeded("rpm", &ended)?;
+        let files: Vec<PathBuf> = ended.out.lines().map(PathBuf::from).collect();
+        Ok(processes::running(&files, &self.proc))
     }
 
     fn remove(&self, name: &PackageName) -> Result<(), Refusal> {

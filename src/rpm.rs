@@ -9,7 +9,8 @@ use fs_lib_package_command::{Bounds, Native, State, SystemFormat};
 use fs_lib_system_program::{Commander, SystemCommander};
 
 use crate::Fingerprint;
-use crate::format::{RepoId, RpmFormat};
+use crate::RepoId;
+use crate::format::RpmFormat;
 
 /// The `rpm` object of this system.
 ///
@@ -65,6 +66,17 @@ impl Rpm {
         if let Some(key) = key {
             format = format.trusting(key);
         }
+        Self(Native::new(format, stage))
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn watching_with_commander(
+        dir: &Path,
+        stage: Arc<dyn Stage>,
+        proc: &Path,
+        commander: Box<dyn Commander>,
+    ) -> Self {
+        let format = RpmFormat::new(dir, commander).looking_at(proc);
         Self(Native::new(format, stage))
     }
 

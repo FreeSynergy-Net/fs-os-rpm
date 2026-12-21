@@ -7,7 +7,7 @@ use fs_kernel_catalogs::software::Version;
 use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
 use crate::RepoId;
-use crate::format::KEY_GUARDS;
+use crate::fingerprint::KEY_GUARDS;
 use crate::test_kit::{Bench, name};
 
 #[test]

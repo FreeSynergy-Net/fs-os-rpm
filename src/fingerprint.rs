@@ -20,3 +20,13 @@ impl Fingerprint {
         &self.0
     }
 }
+
+/// What makes `-y` unable to import a key (measured 2026-12-21, dnf5 5.4.10, root, packages signed by a key unknown to the rpm
+/// db): with the default `-y` imports the key a repository names in `gpgkey` and installs; with an empty `gpgkey` list for every
+/// repository the run fails with "Signature verification failed" and the key list stays as it was. `-y` then only confirms the
+/// transaction. Every package, a local file and every dependency, must verify against a key the rpm db already trusts.
+pub(crate) const KEY_GUARDS: [&str; 3] = [
+    "--setopt=*.gpgkey=",
+    "--setopt=*.gpgcheck=1",
+    "--setopt=localpkg_gpgcheck=1",
+];

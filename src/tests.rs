@@ -7,6 +7,7 @@ use fs_kernel_catalogs::software::Version;
 use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
 use crate::RepoId;
+use crate::format::KEY_GUARDS;
 use crate::test_kit::{Bench, name};
 
 #[test]
@@ -56,7 +57,8 @@ fn the_files_of_a_transaction_are_one_run_as_root() {
             "--setopt=metadata_expire=never"
         ]
     );
-    assert_eq!(runs[0].args.len(), 4 + 2);
+    assert_eq!(runs[0].args[4..7], KEY_GUARDS);
+    assert_eq!(runs[0].args.len(), 7 + 2);
     assert!(bench.clean());
 }
 
@@ -92,10 +94,11 @@ fn the_file_is_asked_and_handed_to_dnf_through_pkexec_and_removed_afterwards() {
             "--setopt=metadata_expire=never"
         ]
     );
-    assert_eq!(run.args.len(), 5);
-    let file = Path::new(&run.args[4]);
+    assert_eq!(run.args[4..7], KEY_GUARDS);
+    assert_eq!(run.args.len(), 8);
+    let file = Path::new(&run.args[7]);
     assert!(file.is_absolute() && file.extension() == Some("rpm".as_ref()));
-    assert_eq!(asked.args[4], run.args[4]);
+    assert_eq!(asked.args[4], run.args[7]);
     assert_eq!(run.file.as_deref(), Some(&b"tasks|1.0.0"[..]));
     assert!(bench.clean());
 }
@@ -226,18 +229,21 @@ fn a_sealed_run_takes_no_weak_dependencies_and_not_the_named_repository() {
     let runs = bench.as_root();
     assert_eq!(runs.len(), 1);
     assert_eq!(
-        runs[0].args[..6],
+        runs[0].args[..4],
         [
             "/usr/bin/dnf",
             "install",
             "-y",
-            "--setopt=metadata_expire=never",
-            "--setopt=install_weak_deps=False",
-            "--disablerepo=channel",
+            "--setopt=metadata_expire=never"
         ]
     );
+    assert_eq!(runs[0].args[4..7], KEY_GUARDS);
+    assert_eq!(
+        runs[0].args[7..9],
+        ["--setopt=install_weak_deps=False", "--disablerepo=channel"]
+    );
     // a repository the system does not have is not named: dnf would refuse the whole run
-    assert_eq!(runs[0].args.len(), 6 + 2);
+    assert_eq!(runs[0].args.len(), 9 + 2);
 }
 
 #[test]

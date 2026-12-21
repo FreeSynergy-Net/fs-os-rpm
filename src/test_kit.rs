@@ -16,7 +16,7 @@ use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 use fs_types::Utc;
 
-use crate::{RepoId, Rpm};
+use crate::Rpm;
 
 #[derive(Default)]
 pub(crate) struct System {
@@ -34,6 +34,8 @@ pub(crate) struct System {
     pub(crate) says: (String, String),
     /// The answer to `dnf repolist --all`: exit code and output.
     pub(crate) repos: (i32, String),
+    /// The answer to `rpmkeys --list`: the keys the rpm db trusts, one per line (fingerprint, then the name).
+    pub(crate) keys: String,
     /// The exit code of every `pkexec` run; anything but 0 changes nothing.
     pub(crate) root: i32,
     /// The next `pkexec` run fails and changes nothing.
@@ -65,7 +67,7 @@ fn ended(code: i32, out: &str) -> Ended {
     Ended::new(Some(code), out, "boom")
 }
 
-fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
+pub(crate) fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
     let last = args.last().copied().unwrap_or_default();
     if program == "/usr/bin/pkexec" {
         if std::mem::take(&mut system.fail_once) || system.root != 0 {
@@ -83,6 +85,9 @@ fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
             system.installed.remove(last);
         }
         return ended(0, "");
+    }
+    if program == "/usr/bin/rpmkeys" && args == ["--list"] {
+        return ended(0, &system.keys);
     }
     if program == "/usr/bin/dnf" && args[0] == "repolist" {
         return ended(system.repos.0, &system.repos.1);
@@ -124,8 +129,8 @@ pub(crate) struct Bench {
     pub(crate) tmp: tempfile::TempDir,
     pub(crate) object: Rpm,
     pub(crate) shelf: Arc<Shelf>,
-    system: Arc<Mutex<System>>,
-    fake: Fake,
+    pub(crate) system: Arc<Mutex<System>>,
+    pub(crate) fake: Fake,
 }
 
 impl Bench {
@@ -135,27 +140,6 @@ impl Bench {
             open: 8,
             seconds: 600,
         })
-    }
-
-    /// The same whose install runs are sealed, switching `off`.
-    pub(crate) fn sealed(off: &[&str]) -> Self {
-        let mut bench = Self::new();
-        let seen = Arc::clone(&bench.system);
-        let fake =
-            Fake::new(move |program, args| Ok(answer(&mut seen.lock().unwrap(), program, args)));
-        bench.object = Rpm::sealed_with_commander(
-            &bench.tmp.path().join("files"),
-            Arc::clone(&bench.shelf) as Arc<dyn Stage>,
-            off.iter().map(|id| RepoId::parse(id).unwrap()).collect(),
-            Box::new(fake.clone()),
-        )
-        .collecting(Bounds {
-            packages: 8,
-            open: 8,
-            seconds: 600,
-        });
-        bench.fake = fake;
-        bench
     }
 
     pub(crate) fn bounded(bounds: Bounds) -> Self {

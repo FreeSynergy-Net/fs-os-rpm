@@ -10,11 +10,13 @@
 
 mod backend;
 mod capability;
+mod fingerprint;
 mod format;
 mod requires;
 mod rpm;
 
 pub use capability::{Capability, Expression, Provision, Relation, RequiredVersion, Requirement};
+pub use fingerprint::Fingerprint;
 pub use format::RepoId;
 pub use requires::Requirements;
 pub use rpm::Rpm;
@@ -22,7 +24,11 @@ pub use rpm::Rpm;
 #[cfg(all(test, unix))]
 mod test_kit;
 #[cfg(all(test, unix))]
+mod test_kit_sealed;
+#[cfg(all(test, unix))]
 mod tests;
+#[cfg(all(test, unix))]
+mod tests_key;
 #[cfg(all(test, unix))]
 mod tests_requires;
 #[cfg(all(test, unix))]

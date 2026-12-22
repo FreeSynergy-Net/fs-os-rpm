@@ -1,6 +1,6 @@
 # fs-os-rpm
 
-The OS object of the format `rpm`, key `rpm`, behind the trait `OsBackend` of `fs-interfaces`.
+The OS object of the format `rpm`, key `rpm`, behind the trait `OsBackend` of `fs-kernel-interfaces`.
 
 Built with `Rpm::new(dir, stage)`; `dir` is a private folder for the file handed to `dnf`. It serves `package.install`, `package.update`, `package.restore`, `package.uninstall`, `package.commit` and `package.state` (not installed only when `rpm` says so for exactly that name without an error; a version that is not MAJOR.MINOR.PATCH answers `unknown`). What these commands mean (arguments, the proof of the bytes, the way back) is `fs-lib-package-command`; the start of `rpm`, `dnf` and `pkexec` and the private file are `fs-lib-system-program`. Here is only the format:
 

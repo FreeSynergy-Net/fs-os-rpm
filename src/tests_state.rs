@@ -2,7 +2,7 @@
 //! must not be read as "not installed".
 use std::sync::Arc;
 
-use fs_interfaces::object::{
+use fs_kernel_interfaces::object::{
     PACKAGE_STATE, Presence, Stamped, StateCase, check_package_state, check_state_unaskable,
 };
 use fs_kernel_signing::Stage;

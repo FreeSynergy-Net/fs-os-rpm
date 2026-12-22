@@ -6,8 +6,8 @@
 //! A transaction belongs to the connection the sender's context names (`Context::link` of the contract); a sender tied
 //! to no connection gets none.
 
-use fs_interfaces::module::{Applied, Value};
-use fs_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
+use fs_kernel_interfaces::module::{Applied, Value};
+use fs_kernel_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
 
 use crate::Rpm;
 

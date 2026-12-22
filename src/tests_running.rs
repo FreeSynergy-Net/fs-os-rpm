@@ -4,7 +4,7 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use fs_interfaces::module::Connection;
+use fs_kernel_interfaces::module::Connection;
 use fs_kernel_signing::Stage;
 use fs_lib_package_command::{Bounds, Running};
 use fs_lib_system_program::fake::Fake;

@@ -7,8 +7,8 @@ use crate::fingerprint::KEY_GUARDS;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
+use fs_kernel_interfaces::module::Refusal;
 use fs_lib_package_command::{Launch, Prepared, Running, State, SystemFormat, Together, failed};
 
 use crate::{launchable, processes};

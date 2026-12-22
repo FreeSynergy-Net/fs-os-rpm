@@ -5,16 +5,16 @@ use std::fs;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
-use fs_interfaces::module::{Actor, Applied, Caller, Connection, Context as Who, Refusal};
-use fs_interfaces::object::{OsBackend, Stamped};
-use fs_interfaces::owner::fake::sample;
 use fs_kernel_catalogs::software::{PackageName, Version};
+use fs_kernel_interfaces::module::{Actor, Applied, Caller, Connection, Context as Who, Refusal};
+use fs_kernel_interfaces::object::{OsBackend, Stamped};
+use fs_kernel_interfaces::owner::fake::sample;
 use fs_kernel_signing::{Digest, Stage};
+use fs_kernel_types::Utc;
 use fs_lib_package_command::fake::{Collecting, Shelf, Subject, command};
 use fs_lib_package_command::{Bounds, Packages};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_types::Utc;
 
 use crate::Rpm;
 

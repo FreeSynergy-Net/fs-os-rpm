@@ -11,18 +11,17 @@ publish = false
 
 [dependencies]
 # The contract crates, all at the rev the two libraries below pin: one copy of each in the graph.
-fs-interfaces = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-catalogs = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.7.0", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-catalogs = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.8.6", registry = "freesynergy" }
 # the package command (door, proof, way back, "the file is what was asked") and the start of a system program.
-# DEV-ONLY (CLAUDE.md 4b): fs-lib-package-command is a git rev (0.2.0 head) until the registry serves it; no release from this.
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "3dfe120dbd0838c93afd6ea07eb7ba5deb69d236" }
-fs-lib-system-program = { git = "https://github.com/FreeSynergy-Net/fs-lib-system-program", rev = "bae4cf138a381563604fd5a37e20371410122776" }
+fs-lib-package-command = { version = "0.3.0", registry = "freesynergy" }
+fs-lib-system-program = { version = "0.1.0", registry = "freesynergy" }
 
 [dev-dependencies]
 tempfile = "3"
-fs-interfaces = { version = "0.7.0", registry = "freesynergy", features = ["conformance", "fake"] }
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "3dfe120dbd0838c93afd6ea07eb7ba5deb69d236", features = ["fake"] }
-fs-lib-system-program = { git = "https://github.com/FreeSynergy-Net/fs-lib-system-program", rev = "bae4cf138a381563604fd5a37e20371410122776", features = ["fake"] }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy", features = ["conformance", "fake"] }
+fs-lib-package-command = { version = "0.3.0", registry = "freesynergy", features = ["fake"] }
+fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
 # for the stamp of a test command (same pin as fs-interfaces)
-fs-types = { version = "0.1", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }

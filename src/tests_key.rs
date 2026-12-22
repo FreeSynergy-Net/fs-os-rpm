@@ -1,6 +1,6 @@
 //! Pattern: Test Fixture - the pinned key: a sealed run starts only while the rpm db trusts it, and never names a key for dnf to import.
 
-use fs_interfaces::module::Connection;
+use fs_kernel_interfaces::module::Connection;
 
 use crate::Fingerprint;
 use crate::test_kit::Bench;

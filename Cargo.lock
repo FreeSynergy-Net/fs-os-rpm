@@ -368,9 +368,9 @@ dependencies = [
 
 [[package]]
 name = "fs-lib-package-command"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "d0bb3f1ab4aa59c9fcbbc8859ce0723728736df3ebc9d42f024fdf44b2f74ade"
+checksum = "b9de869f5d8df1d902d0c75d9e8856e9708509edaab580c9938cc860ec4d6638"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-interfaces",

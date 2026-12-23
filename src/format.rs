@@ -9,8 +9,11 @@ use std::path::{Path, PathBuf};
 
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_interfaces::module::Refusal;
-use fs_lib_package_command::{Launch, Prepared, Running, State, SystemFormat, Together, failed};
+use fs_lib_package_command::{
+    Launch, Origin, Prepared, Running, State, SystemFormat, Together, failed,
+};
 
+use crate::answers::{installed, says_not_installed};
 use crate::{launchable, processes};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
@@ -29,30 +32,6 @@ fn succeeded(program: &str, ended: &Ended) -> Result<(), Refusal> {
         .code
         .map_or_else(|| "signal".to_owned(), |c| c.to_string());
     Err(failed(&format!("{program} {code}: {}", ended.error_text())))
-}
-
-/// What a successful query of the system lists under `name`; `None`: a line cannot be read or none is about `name`.
-fn installed(out: &str, name: &PackageName) -> Option<State> {
-    let lines = out
-        .lines()
-        .map(|l| l.split_once('|'))
-        .collect::<Option<Vec<_>>>()?;
-    let versions: Vec<&str> = lines
-        .into_iter()
-        .filter(|(n, _)| *n == name.as_str())
-        .map(|(_, v)| v.trim())
-        .collect();
-    match versions.as_slice() {
-        [] => None,
-        [one] => Some(State::Present(Version::parse(one))),
-        _ => Some(State::Present(None)),
-    }
-}
-
-/// The sentence of `rpm` for exactly this name (it is started with `LC_ALL=C`), and no error beside it.
-fn says_not_installed(ended: &Ended, name: &PackageName) -> bool {
-    ended.out.trim_end() == format!("package {} is not installed", name.as_str())
-        && !ended.error_text().contains("error:")
 }
 
 /// How `rpm` and `dnf` are spoken to.
@@ -161,6 +140,11 @@ impl RpmFormat {
         self.commander.run(RPM, args).map_err(|e| failed(&e.0))
     }
 
+    /// `dnf` as the person (a question, never a change).
+    pub(crate) fn ask_dnf(&self, args: &[&str]) -> Result<Ended, Refusal> {
+        self.commander.run(DNF, args).map_err(|e| failed(&e.0))
+    }
+
     pub(crate) fn dir(&self) -> &Path {
         &self.dir
     }
@@ -241,6 +225,10 @@ impl SystemFormat for RpmFormat {
 
     fn running(&self, name: &PackageName) -> Result<Running, Refusal> {
         Ok(processes::running(&self.files_of(name)?, &self.proc))
+    }
+
+    fn origin(&self, name: &PackageName) -> Result<Origin, Refusal> {
+        self.origin_of(name)
     }
 
     fn launchable(&self, name: &PackageName) -> Result<Option<Launch>, Refusal> {

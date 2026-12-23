@@ -20,7 +20,7 @@ fn about(record: &str, args: &[(&str, &str)]) -> Stamped {
     stamped(None, record, PACKAGE_STATE, args)
 }
 
-fn now<T>(work: impl Future<Output = T>) -> T {
+pub(crate) fn now<T>(work: impl Future<Output = T>) -> T {
     let mut work = std::pin::pin!(work);
     let mut waking = std::task::Context::from_waker(std::task::Waker::noop());
     match work.as_mut().poll(&mut waking) {

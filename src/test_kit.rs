@@ -38,6 +38,8 @@ pub(crate) struct System {
     pub(crate) listing: (i32, String),
     /// The answer to `rpmkeys --list`: the keys the rpm db trusts, one per line (fingerprint, then the name).
     pub(crate) keys: String,
+    /// The answers about where a package came from: `rpm -q` with `pgpsig` (new tag, old tags) and `dnf repoquery` (each form).
+    pub(crate) origin: crate::tests_origin::Says,
     /// The exit code of every `pkexec` run; anything but 0 changes nothing.
     pub(crate) root: i32,
     /// The next `pkexec` run fails and changes nothing.
@@ -96,6 +98,9 @@ pub(crate) fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended
     }
     if program == "/usr/bin/dnf" && args[0] == "repolist" {
         return ended(system.repos.0, &system.repos.1);
+    }
+    if let Some(ended) = crate::tests_origin::answer(&system.origin, program, args) {
+        return ended;
     }
     if args.contains(&"--provides") {
         return ended(0, &system.says.0);

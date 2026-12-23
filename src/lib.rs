@@ -8,11 +8,13 @@
 #![deny(missing_docs)]
 #![allow(clippy::result_large_err)] // the refusal of the contract, returned as it is
 
+mod answers;
 mod backend;
 mod capability;
 mod fingerprint;
 mod format;
 mod launchable;
+mod origin;
 mod processes;
 mod repo;
 mod requires;
@@ -34,6 +36,10 @@ mod tests;
 mod tests_key;
 #[cfg(all(test, unix))]
 mod tests_launchable;
+#[cfg(all(test, unix))]
+mod tests_origin;
+#[cfg(all(test, unix))]
+mod tests_origin_real;
 #[cfg(all(test, unix))]
 mod tests_requires;
 #[cfg(all(test, unix))]

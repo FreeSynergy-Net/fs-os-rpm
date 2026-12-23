@@ -2,6 +2,12 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.4.0
+
+### English
+
+- 0.4.0 (breaking, pre-V1 working version, only lightly tested, may change): minimums raised to the 0.9 contract line, the one wave with the os layer: fs-kernel-interfaces and fs-kernel-catalogs 0.9.0, fs-kernel-signing 0.8.7, fs-kernel-types 0.2.6, fs-lib-package-command 0.5.0. The test kit makes its caller with `fs_kernel_way::Caller::made_up` (dev-dependency fs-kernel-way 0.15.1, feature `fake`); no logic change. Consumer: fs-module-packages. AI help: written with Claude (Sonnet 5.5).
+
 ## 0.3.0
 
 ### English

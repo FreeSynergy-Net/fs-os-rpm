@@ -140,11 +140,6 @@ impl RpmFormat {
         self.commander.run(RPM, args).map_err(|e| failed(&e.0))
     }
 
-    /// `dnf` as the person (a question, never a change).
-    pub(crate) fn ask_dnf(&self, args: &[&str]) -> Result<Ended, Refusal> {
-        self.commander.run(DNF, args).map_err(|e| failed(&e.0))
-    }
-
     pub(crate) fn dir(&self) -> &Path {
         &self.dir
     }

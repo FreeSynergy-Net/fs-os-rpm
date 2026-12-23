@@ -4,15 +4,15 @@
 //! signature; before rpm 6 `%{RSAHEADER:pgpsig}` and `%{DSAHEADER:pgpsig}`). The header id is an UNVERIFIED claim: a package installed
 //! with the signature check off can carry any id. It only selects which packages may be OFFERED an update; the update's own signed
 //! fetch and verify stays the security. The repository (`dnf repoquery --installed`, `from_repo`) is a hint a person can edit and
-//! never decides.
+//! never decides; it is NOT asked here: one `dnf` start per package (about 0.3 s each) made a listing of 34 packages take 9 s, and no
+//! consumer uses it, so `repo` is always `None` in the answer.
 //!
 //! Every question: no shell, the exact name after `--`, `LC_ALL=C` (the commander sets it; rpm translates "Key ID"), bounded output.
 //! What does not parse exactly is [`Origin::Unknown`], never a guess.
 
 use fs_kernel_catalogs::software::PackageName;
 use fs_kernel_interfaces::module::Refusal;
-use fs_lib_package_command::{Fingerprint, KeyId, Origin, RepoId, SignatureClaim};
-use fs_lib_system_program::Ended;
+use fs_lib_package_command::{Fingerprint, KeyId, Origin, SignatureClaim};
 
 use crate::format::RpmFormat;
 
@@ -22,10 +22,6 @@ const BOUND: usize = 16 * 1024;
 const SIGNATURES: &str = "@%{NAME}\\n[%{OPENPGP:pgpsig}\\n]";
 /// rpm 4: the two header signatures of an instance.
 const SIGNATURES_OLD: &str = "@%{NAME}\\n%{RSAHEADER:pgpsig}\\n%{DSAHEADER:pgpsig}\\n";
-/// The repository `dnf` remembers for an installed package.
-const REPOSITORY: &str = "%{from_repo}\\n";
-/// What `from_repo` says when no repository is known.
-const NO_REPOSITORY: [&str; 4] = ["", "@System", "<unknown>", "@commandline"];
 
 /// The claim a single line of `pgpsig` makes: the last comma-separated part must be exactly `Key ID <16 hex>` or
 /// `Key fingerprint <hex>`. Text of another language, or anything else, claims nothing.
@@ -74,22 +70,6 @@ fn read(out: &str, name: &PackageName) -> Result<Vec<SignatureClaim>, ()> {
     Ok(same.unwrap_or_default())
 }
 
-/// The one repository all lines name; `None` when none is named, they differ, or it is no repository id.
-fn repository(ended: &Ended) -> Option<RepoId> {
-    if ended.code != Some(0) || ended.out.len() > BOUND {
-        return None;
-    }
-    let mut named = ended
-        .out
-        .lines()
-        .map(str::trim)
-        .filter(|l| !NO_REPOSITORY.contains(l));
-    let first = named.next()?;
-    named
-        .all(|other| other == first)
-        .then(|| RepoId::parse(first))?
-}
-
 impl RpmFormat {
     /// `rpm` for the claims; the two header signatures (rpm 4) when the rpm 6 query fails (the tag is unknown, exit code not 0) OR
     /// exits 0 and names no claim (a package signed by an older `rpmsign` has no such line, while `RSAHEADER` carries the id). An
@@ -110,29 +90,14 @@ impl RpmFormat {
         Ok(None)
     }
 
-    /// The hint: `dnf repoquery` in the form of dnf 5, then with `--cacheonly` (dnf 4 would otherwise look at the network as the person).
-    /// A question that fails in every form is no repository, never a refusal.
-    fn repository_of(&self, name: &PackageName) -> Option<RepoId> {
-        let forms: [&[&str]; 2] = [
-            &["repoquery", "--installed"],
-            &["repoquery", "--installed", "--cacheonly"],
-        ];
-        forms.into_iter().find_map(|form| {
-            let mut args = form.to_vec();
-            args.extend(["--qf", REPOSITORY, "--", name.as_str()]);
-            let ended = self.ask_dnf(&args).ok()?;
-            (ended.code == Some(0)).then(|| repository(&ended))
-        })?
-    }
-
-    /// Where the installed package `name` came from. The signer decides; the repository is only a hint.
+    /// Where the installed package `name` came from. The signer decides; the repository hint is not asked (see the module header), `repo` is `None`.
     pub(crate) fn origin_of(&self, name: &PackageName) -> Result<Origin, Refusal> {
         let Some(signatures) = self.signatures_of(name)? else {
             return Ok(Origin::Unknown);
         };
         Ok(Origin::Known {
             signatures,
-            repo: self.repository_of(name),
+            repo: None,
         })
     }
 }
@@ -216,27 +181,5 @@ mod tests {
     fn an_answer_over_the_bound_is_not_read() {
         let long = format!("@tasks\n{ID}\n{}", "x\n".repeat(BOUND));
         assert_eq!(claims(&long, &name()), None);
-    }
-
-    #[test]
-    fn the_repository_is_one_name_all_lines_agree_on() {
-        let said = |code, out: &str| Ended::new(Some(code), out, "");
-        let some = |text: &str| RepoId::parse(text);
-        assert_eq!(repository(&said(0, "updates\n")), some("updates"));
-        assert_eq!(repository(&said(0, "updates\nupdates\n")), some("updates"));
-        assert_eq!(repository(&said(0, "updates\nfedora\n")), None);
-        for none in [
-            "",
-            "\n",
-            "@System\n",
-            "<unknown>\n",
-            "@commandline\n",
-            "bad name\n",
-            "-x\n",
-        ] {
-            assert_eq!(repository(&said(0, none)), None, "{none:?}");
-        }
-        assert_eq!(repository(&said(1, "updates\n")), None);
-        assert_eq!(repository(&Ended::new(None, "updates\n", "")), None);
     }
 }

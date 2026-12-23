@@ -2,7 +2,7 @@
 //! fingerprint, several signatures, instances that disagree, text that does not parse, a failing program, a name that looks like an option.
 use fs_kernel_interfaces::object::Stamped;
 use fs_lib_package_command::fake::{OriginCase, check_package_origin};
-use fs_lib_package_command::{Fingerprint, KeyId, Origin, RepoId, SignatureClaim};
+use fs_lib_package_command::{Fingerprint, KeyId, Origin, SignatureClaim};
 use fs_lib_system_program::Ended;
 
 use crate::test_kit::{Bench, stamped};
@@ -73,33 +73,6 @@ fn says(bench: &Bench, new: Option<(i32, &str)>, repo: Option<(i32, &str)>) {
 
 fn key(text: &str) -> SignatureClaim {
     SignatureClaim::KeyId(KeyId::parse(text).unwrap())
-}
-
-#[test]
-fn a_v4_key_id_and_the_repository_hint_are_read() {
-    let bench = Bench::new();
-    says(
-        &bench,
-        Some((0, &format!("@tasks\n{ID}\n"))),
-        Some((0, "updates\n")),
-    );
-    let repo = RepoId::parse("updates");
-    assert_eq!(
-        ask(&bench, "tasks"),
-        Origin::Known {
-            signatures: vec![key("2134001a0c2f46c8")],
-            repo
-        }
-    );
-    // the exact name after `--`, no shell, with the C locale from the commander; rpm and dnf as the person
-    let calls = bench.calls();
-    let rpm = calls
-        .iter()
-        .find(|c| c.args.iter().any(|a| a.contains("OPENPGP")))
-        .unwrap();
-    assert_eq!(rpm.program, "/usr/bin/rpm");
-    assert_eq!(rpm.args[rpm.args.len() - 2..], ["--", "tasks"]);
-    assert_eq!(bench.as_root().len(), 0);
 }
 
 #[test]
@@ -219,33 +192,6 @@ fn rpm_6_that_exits_0_without_a_claim_falls_back_to_the_header_signatures() {
 }
 
 #[test]
-fn a_failed_repoquery_is_no_repository_and_dnf_4_is_asked_with_cacheonly() {
-    let bench = Bench::new();
-    let new = format!("@tasks\n{ID}\n");
-    bench.set(|s| {
-        s.origin = Says {
-            new: Some((0, new)),
-            old: None,
-            repo: (None, Some((0, "fedora\n".into()))),
-            ..Says::default()
-        };
-    });
-    let repo = RepoId::parse("fedora");
-    assert_eq!(
-        ask(&bench, "tasks"),
-        Origin::Known {
-            signatures: vec![key("2134001a0c2f46c8")],
-            repo
-        }
-    );
-    says(&bench, Some((0, &format!("@tasks\n{ID}\n"))), None);
-    let Origin::Known { repo, .. } = ask(&bench, "tasks") else {
-        panic!("known")
-    };
-    assert!(repo.is_none());
-}
-
-#[test]
 fn a_name_that_starts_with_a_dash_never_reaches_the_programs() {
     let bench = Bench::new();
     says(&bench, Some((0, &format!("@-x\n{ID}\n"))), None);
@@ -281,5 +227,34 @@ fn the_rows_of_the_kit_hold() {
         &bench.object,
         OriginCase::new(&a, &b, &c, &d, &argued),
     ));
-    assert_eq!(rows, [] as [&str; 0]);
+    // the one row this object does not hold on purpose: the repository hint is not asked in the listing path (see origin.rs)
+    assert_eq!(rows, ["PO3 a package with a repository is known with it"]);
+}
+
+#[test]
+fn the_listing_path_starts_no_dnf_for_the_repository_hint() {
+    let bench = Bench::new();
+    says(
+        &bench,
+        Some((0, &format!("@tasks\n{ID}\n"))),
+        Some((0, "updates\n")),
+    );
+    // the signature claims stay, the repository hint is not asked (one dnf start per package is too slow for a listing)
+    assert_eq!(
+        ask(&bench, "tasks"),
+        Origin::Known {
+            signatures: vec![key("2134001a0c2f46c8")],
+            repo: None
+        }
+    );
+    let calls = bench.calls();
+    assert!(calls.iter().all(|c| c.program != "/usr/bin/dnf"));
+    // the exact name after `--`, no shell; rpm as the person
+    let rpm = calls
+        .iter()
+        .find(|c| c.args.iter().any(|a| a.contains("OPENPGP")))
+        .unwrap();
+    assert_eq!(rpm.program, "/usr/bin/rpm");
+    assert_eq!(rpm.args[rpm.args.len() - 2..], ["--", "tasks"]);
+    assert_eq!(bench.as_root().len(), 0);
 }

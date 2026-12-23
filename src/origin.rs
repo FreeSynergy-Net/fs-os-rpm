@@ -38,34 +38,40 @@ fn line_claim(line: &str) -> Option<SignatureClaim> {
     Fingerprint::parse(&full.to_ascii_lowercase()).map(SignatureClaim::Fingerprint)
 }
 
-/// The claims of every instance in `out`, or `None` when the answer cannot be trusted as a whole: more than [`BOUND`] bytes, text
-/// before the first instance, an instance of another name, instances that do not name the same signatures, or no claim at all.
+/// The claims of every instance in `out`, or `None` when the answer cannot be trusted as a whole (see [`read`]) or names no claim at all.
+#[cfg(test)]
 fn claims(out: &str, name: &PackageName) -> Option<Vec<SignatureClaim>> {
+    read(out, name).ok().filter(|found| !found.is_empty())
+}
+
+/// The claims all instances in `out` agree on (empty: none names one). `Err`: the answer cannot be trusted as a whole: more than
+/// [`BOUND`] bytes, text before the first instance, an instance of another name, or instances that do not name the same signatures.
+fn read(out: &str, name: &PackageName) -> Result<Vec<SignatureClaim>, ()> {
     if out.len() > BOUND {
-        return None;
+        return Err(());
     }
     let mut instances: Vec<(&str, Vec<SignatureClaim>)> = Vec::new();
     for line in out.lines() {
         if let Some(named) = line.strip_prefix('@') {
             instances.push((named, Vec::new()));
         } else {
-            let (_, found) = instances.last_mut()?;
+            let (_, found) = instances.last_mut().ok_or(())?;
             found.extend(line_claim(line));
         }
     }
     let mut same: Option<Vec<SignatureClaim>> = None;
     for (named, mut found) in instances {
         if named != name.as_str() {
-            return None;
+            return Err(());
         }
         found.sort_by_key(|claim| format!("{claim:?}"));
         found.dedup();
         match &same {
-            Some(before) if *before != found => return None,
+            Some(before) if *before != found => return Err(()),
             _ => same = Some(found),
         }
     }
-    same.filter(|found| !found.is_empty())
+    Ok(same.unwrap_or_default())
 }
 
 /// The one repository all lines name; `None` when none is named, they differ, or it is no repository id.
@@ -85,12 +91,20 @@ fn repository(ended: &Ended) -> Option<RepoId> {
 }
 
 impl RpmFormat {
-    /// `rpm` for the claims; before rpm 6 (the tag is unknown, exit code not 0) the two header signatures. What cannot be read is `None`.
+    /// `rpm` for the claims; the two header signatures (rpm 4) when the rpm 6 query fails (the tag is unknown, exit code not 0) OR
+    /// exits 0 and names no claim (a package signed by an older `rpmsign` has no such line, while `RSAHEADER` carries the id). An
+    /// answer that cannot be trusted (instances that disagree, another name, over the bound) is final: no second try. What cannot be
+    /// read is `None`.
     fn signatures_of(&self, name: &PackageName) -> Result<Option<Vec<SignatureClaim>>, Refusal> {
         for format in [SIGNATURES, SIGNATURES_OLD] {
             let ended = self.ask(&["-q", "--qf", format, "--", name.as_str()])?;
-            if ended.code == Some(0) {
-                return Ok(claims(&ended.out, name));
+            if ended.code != Some(0) {
+                continue;
+            }
+            match read(&ended.out, name) {
+                Err(()) => return Ok(None),
+                Ok(found) if !found.is_empty() => return Ok(Some(found)),
+                Ok(_) => {}
             }
         }
         Ok(None)

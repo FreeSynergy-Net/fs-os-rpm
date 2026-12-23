@@ -180,6 +180,45 @@ fn rpm_4_is_asked_with_the_header_signatures_when_the_tag_is_unknown() {
 }
 
 #[test]
+fn rpm_6_that_exits_0_without_a_claim_falls_back_to_the_header_signatures() {
+    let bench = Bench::new();
+    let old = format!("@tasks\n{ID}\n(none)\n");
+    for new in ["", "@tasks\n", "@tasks\n(none)\n"] {
+        bench.set(|s| {
+            s.origin = Says {
+                new: Some((0, new.to_owned())),
+                old: Some((0, old.clone())),
+                ..Says::default()
+            };
+        });
+        let known = Origin::Known {
+            signatures: vec![key("2134001a0c2f46c8")],
+            repo: None,
+        };
+        assert_eq!(ask(&bench, "tasks"), known, "{new:?}");
+    }
+    // both say nothing: unknown
+    bench.set(|s| {
+        s.origin = Says {
+            new: Some((0, String::new())),
+            old: Some((0, "@tasks\n(none)\n(none)\n".into())),
+            ..Says::default()
+        };
+    });
+    assert_eq!(ask(&bench, "tasks"), Origin::Unknown);
+    // an answer that cannot be trusted (instances disagree) is final: the old tags are not asked
+    let other = ID.replace("2134001a0c2f46c8", "655a4b02f577861e");
+    bench.set(|s| {
+        s.origin = Says {
+            new: Some((0, format!("@tasks\n{ID}\n@tasks\n{other}\n"))),
+            old: Some((0, old.clone())),
+            ..Says::default()
+        };
+    });
+    assert_eq!(ask(&bench, "tasks"), Origin::Unknown);
+}
+
+#[test]
 fn a_failed_repoquery_is_no_repository_and_dnf_4_is_asked_with_cacheonly() {
     let bench = Bench::new();
     let new = format!("@tasks\n{ID}\n");
